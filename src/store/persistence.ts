@@ -6,6 +6,14 @@ const DB_VERSION = 1
 const STORE_NAME = 'profiles'
 const ACTIVE_KEY = 'active-profile'
 const LS_FALLBACK_KEY = 'vtu_unlocked_active_profile'
+const LEGACY_DEMO_USNS = new Set(['1RV22CS042', '1MS22CS108', '1BI23CS405'])
+
+function isLegacyDemoProfile(profile: StudentAcademicProfile): boolean {
+  return (
+    Boolean(profile.usn && LEGACY_DEMO_USNS.has(profile.usn)) &&
+    profile.updatedAt === '2026-12-01T10:00:00Z'
+  )
+}
 
 async function getDb() {
   return openDB(DB_NAME, DB_VERSION, {
@@ -36,15 +44,30 @@ export async function saveProfileLocally(
 export async function loadProfileLocally(): Promise<StudentAcademicProfile | null> {
   try {
     const db = await getDb()
-    const stored = await db.get(STORE_NAME, ACTIVE_KEY)
-    if (stored) return stored as StudentAcademicProfile
+    const stored = (await db.get(STORE_NAME, ACTIVE_KEY)) as
+      | StudentAcademicProfile
+      | undefined
+    if (stored) {
+      if (isLegacyDemoProfile(stored)) {
+        await clearLocalProfile()
+        return null
+      }
+      return stored
+    }
   } catch {
     // Fall through to localStorage
   }
 
   try {
     const raw = localStorage.getItem(LS_FALLBACK_KEY)
-    if (raw) return JSON.parse(raw) as StudentAcademicProfile
+    if (raw) {
+      const parsed = JSON.parse(raw) as StudentAcademicProfile
+      if (isLegacyDemoProfile(parsed)) {
+        await clearLocalProfile()
+        return null
+      }
+      return parsed
+    }
   } catch {
     // Ignore parse errors
   }

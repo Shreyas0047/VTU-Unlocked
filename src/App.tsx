@@ -1,5 +1,5 @@
-import { Suspense, lazy, useEffect, useMemo, useRef } from 'react'
-import { Download, FileUp, Printer, RotateCcw, ShieldCheck } from 'lucide-react'
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react'
+import { Check, Copy, Download, FileUp, Pencil, Printer, RotateCcw, ShieldCheck } from 'lucide-react'
 import { getSchemeOrDefault } from '@/data/schemes'
 import { calculateCumulativeCgpa } from '@/engine/gpaCalculator'
 import { applySimulation, computeScenarioDiff } from '@/engine/scenarioDiff'
@@ -29,6 +29,7 @@ export function App() {
   } = useAcademicStore()
 
   const labRef = useRef<HTMLElement | null>(null)
+  const [copied, setCopied] = useState(false)
 
   useEffect(() => {
     void hydrate()
@@ -58,6 +59,21 @@ export function App() {
       behavior: reducedMotion ? 'auto' : 'smooth',
       block: 'start',
     })
+  }
+
+  const copySummary = async () => {
+    const label =
+      profile.semesters.length === 1
+        ? `Sem ${profile.semesters[0].semesterNumber} SGPA`
+        : 'CGPA'
+    const text = `VTU Unlocked${profile.usn ? ` (${profile.usn})` : ''} | ${label}: ${simCalc.displayCgpa.toFixed(2)} | ${simCalc.percentage.toFixed(1)}% | Credits: ${simCalc.totalEarnedCredits}/${simCalc.totalRegisteredCredits} | Backlogs: ${simCalc.activeBacklogs}`
+    try {
+      await navigator.clipboard.writeText(text)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+    } catch {
+      // Ignore clipboard errors
+    }
   }
 
   const exportBackup = () => {
@@ -118,8 +134,8 @@ export function App() {
                   </span>
                 </div>
 
-                {/* 1-Tap Camera Preset Chips */}
-                <div className="flex gap-1.5">
+                {/* 1-Tap Camera Preset Chips + Quick Edit + Copy */}
+                <div className="flex flex-wrap items-center gap-1.5">
                   {(['OVERVIEW', 'SIMULATOR', 'CUTOFFS'] as const).map((m) => (
                     <button
                       key={m}
@@ -134,6 +150,24 @@ export function App() {
                       {m}
                     </button>
                   ))}
+                  <button
+                    type="button"
+                    onClick={() => setIngestOpen(true)}
+                    className="inline-flex items-center gap-1 rounded-lg border border-white/15 bg-[#0d0d0d] px-2.5 py-1 font-mono text-[11px] font-bold text-white/85 hover:border-[#f6d400]"
+                  >
+                    <Pencil className="h-3 w-3" />
+                    Edit
+                  </button>
+                  {profile.semesters.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => void copySummary()}
+                      className="inline-flex items-center gap-1 rounded-lg border border-white/15 bg-[#0d0d0d] px-2.5 py-1 font-mono text-[11px] font-bold text-emerald-300 hover:border-emerald-400"
+                    >
+                      {copied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
+                      {copied ? 'Copied' : 'Share'}
+                    </button>
+                  )}
                 </div>
               </div>
 

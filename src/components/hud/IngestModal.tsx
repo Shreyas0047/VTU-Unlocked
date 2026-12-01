@@ -30,6 +30,7 @@ export function IngestModal() {
   const [tab, setTab] = useState<IngestTab>('FILE')
   const [usnDraft, setUsnDraft] = useState(profile.usn ?? '')
   const [cycle, setCycle] = useState<FirstYearCycle>('PHYSICS')
+  const [entryMode, setEntryMode] = useState<'SPLIT' | 'TOTAL'>('SPLIT')
   const [previewRows, setPreviewRows] = useState<ParsedImportRow[]>([])
   const [detectedUsn, setDetectedUsn] = useState<string>('')
   const [fileError, setFileError] = useState<string | null>(null)
@@ -251,7 +252,7 @@ export function IngestModal() {
                   </label>
                   <input
                     type="text"
-                    placeholder="e.g., 1RV22CS042"
+                    placeholder="e.g., 1XX22CS001"
                     value={usnDraft}
                     onChange={(e) => setUsnDraft(e.target.value.toUpperCase())}
                     className="mt-1 w-full rounded-lg border border-white/15 bg-[#141417] px-2.5 py-1.5 font-mono text-xs uppercase text-white placeholder:text-white/30"
@@ -425,83 +426,186 @@ export function IngestModal() {
                 </button>
               </div>
 
+              {/* Entry Mode Toggle: CIE + SEE vs Total Only */}
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-mono text-xs text-white/65">
+                  Marks Input Mode:
+                </span>
+                <div className="inline-flex rounded-lg border border-white/15 bg-[#0d0d0d] p-0.5 font-mono text-[11px]">
+                  <button
+                    type="button"
+                    onClick={() => setEntryMode('SPLIT')}
+                    className={`rounded-md px-2.5 py-1 font-bold transition ${
+                      entryMode === 'SPLIT'
+                        ? 'bg-[#f6d400] text-[#0d0d0d]'
+                        : 'text-white/70'
+                    }`}
+                  >
+                    CIE + SEE
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setEntryMode('TOTAL')}
+                    className={`rounded-md px-2.5 py-1 font-bold transition ${
+                      entryMode === 'TOTAL'
+                        ? 'bg-[#f6d400] text-[#0d0d0d]'
+                        : 'text-white/70'
+                    }`}
+                  >
+                    Total Only
+                  </button>
+                </div>
+              </div>
+
               {/* Inline Editable Subject Cards for Selected Semester */}
               <div className="space-y-2">
-                {(activeSemObj?.courses ?? []).map((c) => (
-                  <div
-                    key={c.id}
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-[#0d0d0d] px-3 py-2.5 text-xs"
-                  >
-                    <div className="min-w-0 flex-1">
-                      <span className="font-mono font-bold text-[#f6d400]">
-                        {c.subjectCode}
-                      </span>{' '}
-                      <span className="text-white/80">{c.subjectTitle}</span>
-                      <span className="ml-2 font-mono text-[11px] text-white/50">
-                        ({c.credits} Cr)
-                      </span>
+                {(activeSemObj?.courses ?? []).map((c) => {
+                  const maxCie = c.maxCie ?? scheme.defaultMaxCie
+                  const maxSee = c.maxSee ?? scheme.defaultMaxSee
+                  const minCie = Math.ceil((scheme.passingRules.minCiePercent / 100) * maxCie)
+                  const minSee = Math.ceil((scheme.passingRules.minSeePercent / 100) * maxSee)
+                  const cieLow =
+                    c.status !== 'PENDING' &&
+                    c.cieMarks !== undefined &&
+                    c.cieMarks < minCie
+                  const seeLow =
+                    c.status !== 'PENDING' &&
+                    maxSee > 0 &&
+                    c.seeMarks !== undefined &&
+                    c.seeMarks < minSee
+
+                  return (
+                    <div
+                      key={c.id}
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-[#0d0d0d] px-3 py-2.5 text-xs"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <span className="font-mono font-bold text-[#f6d400]">
+                          {c.subjectCode}
+                        </span>{' '}
+                        <span className="text-white/80">{c.subjectTitle}</span>
+                        <span className="ml-2 font-mono text-[11px] text-white/50">
+                          ({c.credits} Cr)
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-2 font-mono tabular-nums">
+                        {entryMode === 'TOTAL' ? (
+                          <>
+                            <label className="text-[10px] text-white/50">Total</label>
+                            <input
+                              type="number"
+                              inputMode="numeric"
+                              enterKeyHint="next"
+                              min={0}
+                              max={100}
+                              placeholder="—"
+                              onFocus={(e) => e.currentTarget.select()}
+                              value={c.status === 'PENDING' ? '' : c.totalMarks}
+                              onChange={(e) => {
+                                const total = Math.max(
+                                  0,
+                                  Math.min(100, Number(e.target.value))
+                                )
+                                upsertCourse(semNum, {
+                                  ...c,
+                                  cieMarks: undefined,
+                                  seeMarks: undefined,
+                                  totalMarks: total,
+                                  status: undefined,
+                                })
+                              }}
+                              className="min-h-[40px] w-16 rounded-lg border border-white/15 bg-[#141417] px-2 py-1 text-center text-xs text-white"
+                            />
+                          </>
+                        ) : (
+                          <>
+                            <label
+                              className="text-[10px] text-white/50"
+                              title="Continuous Internal Evaluation (Internals)"
+                            >
+                              CIE
+                            </label>
+                            <input
+                              type="number"
+                              inputMode="numeric"
+                              enterKeyHint="next"
+                              min={0}
+                              max={maxCie}
+                              placeholder="—"
+                              onFocus={(e) => e.currentTarget.select()}
+                              value={
+                                c.status === 'PENDING' && c.cieMarks === undefined
+                                  ? ''
+                                  : c.cieMarks ?? 0
+                              }
+                              onChange={(e) => {
+                                const nextCie = Number(e.target.value)
+                                const nextSee = c.seeMarks ?? 0
+                                upsertCourse(semNum, {
+                                  ...c,
+                                  cieMarks: nextCie,
+                                  status: undefined,
+                                  totalMarks: Math.min(100, nextCie + nextSee),
+                                })
+                              }}
+                              className={`min-h-[40px] w-14 rounded-lg border bg-[#141417] px-1.5 py-1 text-center text-xs text-white ${
+                                cieLow ? 'border-rose-500 text-rose-300' : 'border-white/15'
+                              }`}
+                            />
+                            {maxSee > 0 && (
+                              <>
+                                <label
+                                  className="text-[10px] text-white/50"
+                                  title="Semester End Examination (External)"
+                                >
+                                  SEE
+                                </label>
+                                <input
+                                  type="number"
+                                  inputMode="numeric"
+                                  enterKeyHint="next"
+                                  min={0}
+                                  max={maxSee}
+                                  placeholder="—"
+                                  onFocus={(e) => e.currentTarget.select()}
+                                  value={
+                                    c.status === 'PENDING' && c.seeMarks === undefined
+                                      ? ''
+                                      : c.seeMarks ?? 0
+                                  }
+                                  onChange={(e) => {
+                                    const nextSee = Number(e.target.value)
+                                    const nextCie = c.cieMarks ?? 0
+                                    upsertCourse(semNum, {
+                                      ...c,
+                                      seeMarks: nextSee,
+                                      status: undefined,
+                                      totalMarks: Math.min(100, nextCie + nextSee),
+                                    })
+                                  }}
+                                  className={`min-h-[40px] w-14 rounded-lg border bg-[#141417] px-1.5 py-1 text-center text-xs text-white ${
+                                    seeLow ? 'border-rose-500 text-rose-300' : 'border-white/15'
+                                  }`}
+                                />
+                              </>
+                            )}
+                          </>
+                        )}
+                        <span className="w-10 text-right font-bold text-[#f6d400]">
+                          {c.status === 'PENDING' ? '—' : `=${c.totalMarks}`}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => deleteCourse(semNum, c.id)}
+                          aria-label={`Delete ${c.subjectCode}`}
+                          className="p-1 text-rose-400 hover:text-rose-300"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
                     </div>
-                    <div className="flex items-center gap-2 font-mono tabular-nums">
-                      <label className="text-[10px] text-white/50" title="Continuous Internal Evaluation (Internals)">
-                        CIE (Int)
-                      </label>
-                      <input
-                        type="number"
-                        min={0}
-                        max={c.maxCie ?? 100}
-                        placeholder="—"
-                        value={c.status === 'PENDING' && c.cieMarks === undefined ? '' : c.cieMarks ?? 0}
-                        onChange={(e) => {
-                          const nextCie = Number(e.target.value)
-                          const nextSee = c.seeMarks ?? 0
-                          upsertCourse(semNum, {
-                            ...c,
-                            cieMarks: nextCie,
-                            status: undefined,
-                            totalMarks: Math.min(100, nextCie + nextSee),
-                          })
-                        }}
-                        className="w-14 rounded border border-white/15 bg-[#141417] px-1.5 py-1 text-xs text-white"
-                      />
-                      {(c.maxSee ?? 50) > 0 && (
-                        <>
-                          <label className="text-[10px] text-white/50" title="Semester End Examination (External)">
-                            SEE (Ext)
-                          </label>
-                          <input
-                            type="number"
-                            min={0}
-                            max={c.maxSee ?? 50}
-                            placeholder="—"
-                            value={c.status === 'PENDING' && c.seeMarks === undefined ? '' : c.seeMarks ?? 0}
-                            onChange={(e) => {
-                              const nextSee = Number(e.target.value)
-                              const nextCie = c.cieMarks ?? 0
-                              upsertCourse(semNum, {
-                                ...c,
-                                seeMarks: nextSee,
-                                status: undefined,
-                                totalMarks: Math.min(100, nextCie + nextSee),
-                              })
-                            }}
-                            className="w-14 rounded border border-white/15 bg-[#141417] px-1.5 py-1 text-xs text-white"
-                          />
-                        </>
-                      )}
-                      <span className="w-12 text-right font-bold text-[#f6d400]">
-                        {c.status === 'PENDING' ? '—' : `=${c.totalMarks}`}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => deleteCourse(semNum, c.id)}
-                        aria-label={`Delete ${c.subjectCode}`}
-                        className="text-rose-400 hover:text-rose-300"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
-                    </div>
-                  </div>
-                ))}
+                  )
+                })}
               </div>
 
               {/* Submit Button for Manual Marks */}

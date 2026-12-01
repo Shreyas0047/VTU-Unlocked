@@ -61,6 +61,24 @@ export function SubjectInspector() {
     baseCourse.seeMarks ??
     Math.max(0, simGrade.effectiveTotal - currentCie)
 
+  const minCieReq = Math.ceil((scheme.passingRules.minCiePercent / 100) * maxCie)
+  const minSeeReq = Math.ceil((scheme.passingRules.minSeePercent / 100) * maxSee)
+
+  const failDetail =
+    simGrade.failureReason === 'CIE_FAIL'
+      ? `Failed CIE: ${currentCie}/${maxCie} (need min ${minCieReq})`
+      : simGrade.failureReason === 'SEE_FAIL'
+      ? `Failed SEE: ${currentSee}/${maxSee} (need min ${minSeeReq})`
+      : simGrade.failureReason === 'AGGREGATE_FAIL'
+      ? `Total ${simGrade.effectiveTotal}/100 (need min ${scheme.passingRules.minAggregatePercent})`
+      : `Fail (${simGrade.failureReason ?? 'AGGREGATE'})`
+
+  const seeForTarget = (targetTotal: number) => {
+    const needed = Math.max(minSeeReq, targetTotal - currentCie)
+    if (needed > maxSee) return 'N/A'
+    return `${needed}/${maxSee}`
+  }
+
   return (
     <div className="space-y-3 rounded-xl border border-white/10 bg-[#141417] p-3.5">
       {/* Subject Selector Pills */}
@@ -109,7 +127,7 @@ export function SubjectInspector() {
         <div className="flex items-center justify-between gap-2 rounded-lg border border-rose-500/35 bg-rose-500/10 px-3 py-2 text-xs text-rose-200">
           <span className="inline-flex items-center gap-1.5">
             <AlertTriangle className="h-4 w-4 shrink-0 text-rose-400" />
-            Fail ({simGrade.failureReason ?? 'AGGREGATE'})
+            {failDetail}
           </span>
           <button
             type="button"
@@ -182,6 +200,17 @@ export function SubjectInspector() {
             onChange={(e) => setSeeAdjustment(baseCourse.id, Number(e.target.value))}
             className="mt-1.5 h-2 w-full cursor-pointer accent-[#f6d400]"
           />
+        </div>
+      )}
+
+      {/* Pre-Exam SEE Target Cheat-Sheet */}
+      {maxSee > 0 && (
+        <div className="rounded-lg border border-white/10 bg-[#0d0d0d] px-2.5 py-2 font-mono text-[10px] text-white/75">
+          <span className="font-bold text-[#f6d400]">SEE Targets (at {currentCie} CIE):</span>{' '}
+          Pass <strong className="text-white">{seeForTarget(40)}</strong> · A{' '}
+          <strong className="text-white">{seeForTarget(70)}</strong> · A+{' '}
+          <strong className="text-white">{seeForTarget(80)}</strong> · O{' '}
+          <strong className="text-white">{seeForTarget(90)}</strong>
         </div>
       )}
 

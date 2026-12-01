@@ -1,5 +1,5 @@
-import { useMemo } from 'react'
-import { Flame, RotateCcw, Target, Trophy } from 'lucide-react'
+import { useMemo, useState } from 'react'
+import { Flame, Plus, RotateCcw, Target, Trash2, Trophy } from 'lucide-react'
 import { getSchemeOrDefault } from '@/data/schemes'
 import { calculateCumulativeCgpa } from '@/engine/gpaCalculator'
 import { computeScenarioDiff, rankRevaluationRoi } from '@/engine/scenarioDiff'
@@ -18,8 +18,13 @@ export function SimulatorPanel() {
     setSeeAdjustment,
     selectCourse,
     setCameraMode,
+    addCustomCutoff,
+    removeCustomCutoff,
     resetSimulation,
   } = useAcademicStore()
+
+  const [cutoffLabel, setCutoffLabel] = useState('')
+  const [cutoffCgpa, setCutoffCgpa] = useState('7.0')
 
   const scheme = getSchemeOrDefault(profile.schemeId)
 
@@ -210,29 +215,78 @@ export function SimulatorPanel() {
           Placement Eligibility
         </div>
         <div className="mt-2.5 space-y-1.5">
-          {diff.placementStatuses.map((st) => (
-            <div
-              key={st.rule.id}
-              className="flex items-center justify-between rounded-lg bg-[#0d0d0d] px-2.5 py-1.5 font-mono text-xs"
-            >
-              <span className="text-white/85">
-                {st.rule.minCgpa.toFixed(1)} · {st.rule.label}
-              </span>
-              <span
-                className={
-                  st.simulatedEligible ? 'text-emerald-400' : 'text-rose-400'
-                }
+          {diff.placementStatuses.map((st) => {
+            const isCustom = st.rule.id.startsWith('custom-')
+            return (
+              <div
+                key={st.rule.id}
+                className="flex items-center justify-between gap-2 rounded-lg bg-[#0d0d0d] px-2.5 py-1.5 font-mono text-xs"
               >
-                {st.flippedToUnlocked
-                  ? '★ UNLOCKED'
-                  : st.simulatedEligible
-                  ? 'ELIGIBLE'
-                  : st.cgpaGap > 0
-                  ? `-${st.cgpaGap.toFixed(2)}`
-                  : 'BACKLOG'}
-              </span>
-            </div>
-          ))}
+                <span className="truncate text-white/85">
+                  {st.rule.minCgpa.toFixed(2)} · {st.rule.label}
+                </span>
+                <div className="flex shrink-0 items-center gap-2">
+                  <span
+                    className={
+                      st.simulatedEligible ? 'text-emerald-400' : 'text-rose-400'
+                    }
+                  >
+                    {st.flippedToUnlocked
+                      ? '★ UNLOCKED'
+                      : st.simulatedEligible
+                      ? 'ELIGIBLE'
+                      : st.cgpaGap > 0
+                      ? `-${st.cgpaGap.toFixed(2)}`
+                      : 'BACKLOG'}
+                  </span>
+                  {isCustom && (
+                    <button
+                      type="button"
+                      onClick={() => removeCustomCutoff(st.rule.id)}
+                      aria-label={`Remove ${st.rule.label}`}
+                      className="text-white/40 hover:text-rose-400"
+                    >
+                      <Trash2 className="h-3 w-3" />
+                    </button>
+                  )}
+                </div>
+              </div>
+            )
+          })}
+        </div>
+
+        {/* Add Custom Company Cutoff */}
+        <div className="mt-2.5 flex gap-1.5">
+          <input
+            type="text"
+            placeholder="Company (e.g. Bosch)"
+            value={cutoffLabel}
+            onChange={(e) => setCutoffLabel(e.target.value)}
+            className="min-w-0 flex-1 rounded-lg border border-white/15 bg-[#0d0d0d] px-2 py-1.5 font-mono text-[11px] text-white"
+          />
+          <input
+            type="number"
+            step="0.1"
+            min="4"
+            max="10"
+            value={cutoffCgpa}
+            onChange={(e) => setCutoffCgpa(e.target.value)}
+            aria-label="Custom Cutoff CGPA"
+            className="w-16 rounded-lg border border-white/15 bg-[#0d0d0d] px-2 py-1.5 font-mono text-[11px] text-white"
+          />
+          <button
+            type="button"
+            onClick={() => {
+              const val = Number(cutoffCgpa)
+              if (!Number.isFinite(val)) return
+              addCustomCutoff(cutoffLabel || 'Custom', val)
+              setCutoffLabel('')
+            }}
+            className="inline-flex items-center gap-1 rounded-lg bg-[#f6d400] px-2.5 py-1.5 font-mono text-[11px] font-bold text-[#0d0d0d]"
+          >
+            <Plus className="h-3 w-3" />
+            Add
+          </button>
         </div>
       </div>
     </div>

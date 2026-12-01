@@ -82,6 +82,8 @@ interface AcademicStore {
   setRevaluationOverride: (courseId: string, marks: number | undefined) => void
   toggleSimulatedCleared: (courseId: string) => void
   setActivePlacementPresetId: (presetId: string) => void
+  addCustomCutoff: (label: string, minCgpa: number) => void
+  removeCustomCutoff: (id: string) => void
   resetSimulation: () => void
 }
 
@@ -370,6 +372,31 @@ export const useAcademicStore = create<AcademicStore>((set, get) => ({
   setActivePlacementPresetId: (activePlacementPresetId) =>
     set((s) => ({
       simulation: { ...s.simulation, activePlacementPresetId },
+    })),
+
+  addCustomCutoff: (label, minCgpa) =>
+    set((s) => ({
+      simulation: {
+        ...s.simulation,
+        customCutoffs: [
+          ...(s.simulation.customCutoffs ?? []),
+          {
+            id: `custom-${Date.now()}`,
+            label: label.trim() || 'Custom Drive',
+            minCgpa: Math.max(0, Math.min(10, minCgpa)),
+          },
+        ],
+      },
+    })),
+
+  removeCustomCutoff: (id) =>
+    set((s) => ({
+      simulation: {
+        ...s.simulation,
+        customCutoffs: (s.simulation.customCutoffs ?? []).filter(
+          (c) => c.id !== id
+        ),
+      },
     })),
 
   resetSimulation: () => set({ simulation: DEFAULT_SIMULATION }),

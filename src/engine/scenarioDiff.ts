@@ -250,7 +250,18 @@ export function computeScenarioDiff(
     }
   }
 
-  const placementStatuses: PlacementCutoffStatus[] = scheme.placementCutoffs.map(
+  const allCutoffs: PlacementCutoffRule[] = [
+    ...scheme.placementCutoffs,
+    ...(simulation.customCutoffs ?? []).map((c) => ({
+      id: c.id,
+      label: c.label,
+      minCgpa: c.minCgpa,
+      maxActiveBacklogs: 0,
+      allowBacklogHistory: true,
+    })),
+  ]
+
+  const placementStatuses: PlacementCutoffStatus[] = allCutoffs.map(
     (rule) => {
       const baseHistoryOk = rule.allowBacklogHistory || !base.hasBacklogHistory
       const simHistoryOk = rule.allowBacklogHistory || !sim.hasBacklogHistory

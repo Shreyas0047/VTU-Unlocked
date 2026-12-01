@@ -22,6 +22,12 @@ export interface SemesterRecord {
   courses: CourseAttempt[];
 }
 
+export interface CustomCutoffRule {
+  id: string;
+  label: string;
+  minCgpa: number;
+}
+
 export interface SimulationState {
   targetCgpa: number;
   remainingCredits: number;
@@ -30,6 +36,7 @@ export interface SimulationState {
   revaluationOverrides: Record<string, number>;  // courseId -> simulated total marks
   simulatedClearedCourseIds: string[];           // backlog course IDs marked cleared
   activePlacementPresetId: string;
+  customCutoffs?: CustomCutoffRule[];
 }
 
 export interface StudentAcademicProfile {
