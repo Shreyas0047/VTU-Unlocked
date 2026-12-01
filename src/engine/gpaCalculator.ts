@@ -25,6 +25,7 @@ export interface CumulativeCgpaResult {
 }
 
 function isGradedCourse(course: CourseAttempt, scheme: VtuSchemeConfig): boolean {
+  if (course.status === 'PENDING') return false
   const def = scheme.subjects[course.subjectCode.trim().toUpperCase()]
   if (course.isAudit || def?.category === 'AUDIT') return false
   const credits = course.credits ?? def?.credits ?? 0

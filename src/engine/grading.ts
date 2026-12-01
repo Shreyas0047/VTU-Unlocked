@@ -66,6 +66,18 @@ export function resolveGrade(
 ): ResolvedGrade {
   const { total, cie, see, maxCie, maxSee } = getEffectiveTotals(course, scheme)
 
+  if (course.status === 'PENDING') {
+    return {
+      gradeLetter: '—',
+      gradePoints: 0,
+      isPass: true,
+      effectiveTotal: 0,
+      marksToNextGrade: null,
+      nextGradeLetter: null,
+      nextGradePoints: null,
+    }
+  }
+
   if (course.status === 'ABSENT' || course.status === 'WITHHELD') {
     const failBand = scheme.gradingScale.find((b) => !b.isPass) ?? {
       gradeLetter: 'F',

@@ -9,24 +9,376 @@
     "minAggregatePercent": 40
   },
   "gradingScale": [
-    { "minMarks": 90, "maxMarks": 100, "gradeLetter": "O", "gradePoints": 10, "isPass": true },
-    { "minMarks": 80, "maxMarks": 89, "gradeLetter": "A+", "gradePoints": 9, "isPass": true },
-    { "minMarks": 70, "maxMarks": 79, "gradeLetter": "A", "gradePoints": 8, "isPass": true },
-    { "minMarks": 60, "maxMarks": 69, "gradeLetter": "B+", "gradePoints": 7, "isPass": true },
-    { "minMarks": 55, "maxMarks": 59, "gradeLetter": "B", "gradePoints": 6, "isPass": true },
-    { "minMarks": 50, "maxMarks": 54, "gradeLetter": "C", "gradePoints": 5, "isPass": true },
-    { "minMarks": 40, "maxMarks": 49, "gradeLetter": "P", "gradePoints": 4, "isPass": true },
-    { "minMarks": 0, "maxMarks": 39, "gradeLetter": "F", "gradePoints": 0, "isPass": false }
+    {
+      "minMarks": 90,
+      "maxMarks": 100,
+      "gradeLetter": "O",
+      "gradePoints": 10,
+      "isPass": true
+    },
+    {
+      "minMarks": 80,
+      "maxMarks": 89,
+      "gradeLetter": "A+",
+      "gradePoints": 9,
+      "isPass": true
+    },
+    {
+      "minMarks": 70,
+      "maxMarks": 79,
+      "gradeLetter": "A",
+      "gradePoints": 8,
+      "isPass": true
+    },
+    {
+      "minMarks": 60,
+      "maxMarks": 69,
+      "gradeLetter": "B+",
+      "gradePoints": 7,
+      "isPass": true
+    },
+    {
+      "minMarks": 55,
+      "maxMarks": 59,
+      "gradeLetter": "B",
+      "gradePoints": 6,
+      "isPass": true
+    },
+    {
+      "minMarks": 50,
+      "maxMarks": 54,
+      "gradeLetter": "C",
+      "gradePoints": 5,
+      "isPass": true
+    },
+    {
+      "minMarks": 40,
+      "maxMarks": 49,
+      "gradeLetter": "P",
+      "gradePoints": 4,
+      "isPass": true
+    },
+    {
+      "minMarks": 0,
+      "maxMarks": 39,
+      "gradeLetter": "F",
+      "gradePoints": 0,
+      "isPass": false
+    }
   ],
   "percentageFormula": {
     "type": "cgpa_x_10",
     "notes": "VTU 2025 Scheme: Percentage = CGPA * 10"
   },
   "placementCutoffs": [
-    { "id": "mass-it", "label": "Standard IT / Mass", "minCgpa": 6.0, "maxActiveBacklogs": 0, "allowBacklogHistory": true },
-    { "id": "core-eng", "label": "Core / Tier-2 Tech", "minCgpa": 7.0, "maxActiveBacklogs": 0, "allowBacklogHistory": true },
-    { "id": "dream-tech", "label": "Dream / Product", "minCgpa": 7.5, "maxActiveBacklogs": 0, "allowBacklogHistory": false },
-    { "id": "super-dream", "label": "Super-Dream / FAANG", "minCgpa": 8.5, "maxActiveBacklogs": 0, "allowBacklogHistory": false }
+    {
+      "id": "mass-it",
+      "label": "Standard IT / Mass",
+      "minCgpa": 6.0,
+      "maxActiveBacklogs": 0,
+      "allowBacklogHistory": true
+    },
+    {
+      "id": "core-eng",
+      "label": "Core / Tier-2 Tech",
+      "minCgpa": 7.0,
+      "maxActiveBacklogs": 0,
+      "allowBacklogHistory": true
+    },
+    {
+      "id": "dream-tech",
+      "label": "Dream / Product",
+      "minCgpa": 7.5,
+      "maxActiveBacklogs": 0,
+      "allowBacklogHistory": false
+    },
+    {
+      "id": "super-dream",
+      "label": "Super-Dream / FAANG",
+      "minCgpa": 8.5,
+      "maxActiveBacklogs": 0,
+      "allowBacklogHistory": false
+    }
   ],
-  "subjects": {}
+  "subjects": {
+    "BMATS101": {
+      "code": "BMATS101",
+      "title": "Mathematics-I for CSE",
+      "credits": 4,
+      "semester": 1,
+      "category": "CORE",
+      "maxCie": 50,
+      "maxSee": 50
+    },
+    "BPHYS102": {
+      "code": "BPHYS102",
+      "title": "Applied Physics for CSE",
+      "credits": 4,
+      "semester": 1,
+      "category": "CORE",
+      "maxCie": 50,
+      "maxSee": 50
+    },
+    "BPOPS103": {
+      "code": "BPOPS103",
+      "title": "Principles of Programming Using C",
+      "credits": 3,
+      "semester": 1,
+      "category": "CORE",
+      "maxCie": 50,
+      "maxSee": 50
+    },
+    "BESCK104A": {
+      "code": "BESCK104A",
+      "title": "Introduction to Civil Engineering",
+      "credits": 3,
+      "semester": 1,
+      "category": "CORE",
+      "maxCie": 50,
+      "maxSee": 50
+    },
+    "BENGK106": {
+      "code": "BENGK106",
+      "title": "Communicative English",
+      "credits": 1,
+      "semester": 1,
+      "category": "CORE",
+      "maxCie": 50,
+      "maxSee": 50
+    },
+    "BICOK107": {
+      "code": "BICOK107",
+      "title": "Indian Constitution",
+      "credits": 1,
+      "semester": 1,
+      "category": "CORE",
+      "maxCie": 50,
+      "maxSee": 50
+    },
+    "BIDTK158": {
+      "code": "BIDTK158",
+      "title": "Innovation & Design Thinking",
+      "credits": 1,
+      "semester": 1,
+      "category": "CORE",
+      "maxCie": 50,
+      "maxSee": 50
+    },
+    "BMATS201": {
+      "code": "BMATS201",
+      "title": "Mathematics-II for CSE",
+      "credits": 4,
+      "semester": 2,
+      "category": "CORE",
+      "maxCie": 50,
+      "maxSee": 50
+    },
+    "BCHES202": {
+      "code": "BCHES202",
+      "title": "Applied Chemistry for CSE",
+      "credits": 4,
+      "semester": 2,
+      "category": "CORE",
+      "maxCie": 50,
+      "maxSee": 50
+    },
+    "BCEDK203": {
+      "code": "BCEDK203",
+      "title": "Computer-Aided Engineering Drawing",
+      "credits": 3,
+      "semester": 2,
+      "category": "CORE",
+      "maxCie": 50,
+      "maxSee": 50
+    },
+    "BPWSK206": {
+      "code": "BPWSK206",
+      "title": "Professional Writing Skills in English",
+      "credits": 1,
+      "semester": 2,
+      "category": "CORE",
+      "maxCie": 50,
+      "maxSee": 50
+    },
+    "BCS301": {
+      "code": "BCS301",
+      "title": "Mathematics for Computer Science",
+      "credits": 4,
+      "semester": 3,
+      "category": "CORE",
+      "maxCie": 50,
+      "maxSee": 50
+    },
+    "BCS302": {
+      "code": "BCS302",
+      "title": "Digital Design & Computer Organization",
+      "credits": 4,
+      "semester": 3,
+      "category": "CORE",
+      "maxCie": 50,
+      "maxSee": 50
+    },
+    "BCS303": {
+      "code": "BCS303",
+      "title": "Operating Systems",
+      "credits": 4,
+      "semester": 3,
+      "category": "CORE",
+      "maxCie": 50,
+      "maxSee": 50
+    },
+    "BCS304": {
+      "code": "BCS304",
+      "title": "Data Structures and Applications",
+      "credits": 3,
+      "semester": 3,
+      "category": "CORE",
+      "maxCie": 50,
+      "maxSee": 50
+    },
+    "BCSL305": {
+      "code": "BCSL305",
+      "title": "Data Structures Lab",
+      "credits": 1,
+      "semester": 3,
+      "category": "LAB",
+      "maxCie": 50,
+      "maxSee": 50
+    },
+    "BNSK359": {
+      "code": "BNSK359",
+      "title": "National Service Scheme (NSS)",
+      "credits": 0,
+      "semester": 3,
+      "category": "AUDIT",
+      "maxCie": 100,
+      "maxSee": 0
+    },
+    "BCS401": {
+      "code": "BCS401",
+      "title": "Analysis & Design of Algorithms",
+      "credits": 3,
+      "semester": 4,
+      "category": "CORE",
+      "maxCie": 50,
+      "maxSee": 50
+    },
+    "BCS402": {
+      "code": "BCS402",
+      "title": "Microcontrollers",
+      "credits": 4,
+      "semester": 4,
+      "category": "CORE",
+      "maxCie": 50,
+      "maxSee": 50
+    },
+    "BCS403": {
+      "code": "BCS403",
+      "title": "Database Management Systems",
+      "credits": 4,
+      "semester": 4,
+      "category": "CORE",
+      "maxCie": 50,
+      "maxSee": 50
+    },
+    "BCSL404": {
+      "code": "BCSL404",
+      "title": "Analysis & Design of Algorithms Lab",
+      "credits": 1,
+      "semester": 4,
+      "category": "LAB",
+      "maxCie": 50,
+      "maxSee": 50
+    },
+    "BCS501": {
+      "code": "BCS501",
+      "title": "Software Engineering & Project Management",
+      "credits": 4,
+      "semester": 5,
+      "category": "CORE",
+      "maxCie": 50,
+      "maxSee": 50
+    },
+    "BCS502": {
+      "code": "BCS502",
+      "title": "Computer Networks",
+      "credits": 4,
+      "semester": 5,
+      "category": "CORE",
+      "maxCie": 50,
+      "maxSee": 50
+    },
+    "BCS503": {
+      "code": "BCS503",
+      "title": "Theory of Computation",
+      "credits": 4,
+      "semester": 5,
+      "category": "CORE",
+      "maxCie": 50,
+      "maxSee": 50
+    },
+    "BCSL504": {
+      "code": "BCSL504",
+      "title": "Web Technology Lab",
+      "credits": 1,
+      "semester": 5,
+      "category": "LAB",
+      "maxCie": 50,
+      "maxSee": 50
+    },
+    "BCS586": {
+      "code": "BCS586",
+      "title": "Mini Project",
+      "credits": 2,
+      "semester": 5,
+      "category": "PROJECT",
+      "maxCie": 100,
+      "maxSee": 0
+    },
+    "BCS601": {
+      "code": "BCS601",
+      "title": "Cloud Computing",
+      "credits": 4,
+      "semester": 6,
+      "category": "CORE",
+      "maxCie": 50,
+      "maxSee": 50
+    },
+    "BCS602": {
+      "code": "BCS602",
+      "title": "Machine Learning",
+      "credits": 4,
+      "semester": 6,
+      "category": "CORE",
+      "maxCie": 50,
+      "maxSee": 50
+    },
+    "BCS701": {
+      "code": "BCS701",
+      "title": "Internet of Things",
+      "credits": 4,
+      "semester": 7,
+      "category": "CORE",
+      "maxCie": 50,
+      "maxSee": 50
+    },
+    "BCS786": {
+      "code": "BCS786",
+      "title": "Major Project Phase-I",
+      "credits": 6,
+      "semester": 7,
+      "category": "PROJECT",
+      "maxCie": 100,
+      "maxSee": 0
+    },
+    "BCS886": {
+      "code": "BCS886",
+      "title": "Major Project Phase-II",
+      "credits": 10,
+      "semester": 8,
+      "category": "PROJECT",
+      "maxCie": 50,
+      "maxSee": 50
+    }
+  }
 }

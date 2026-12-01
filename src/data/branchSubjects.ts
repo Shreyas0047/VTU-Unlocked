@@ -1,6 +1,7 @@
 import type { SubjectDefinition } from '@/schemas/vtuScheme.schema'
 
 export type VtuDepartment = 'CSE' | 'AIML' | 'ECE' | 'EEE' | 'ME' | 'CV'
+export type FirstYearCycle = 'PHYSICS' | 'CHEMISTRY'
 
 export const DEPARTMENTS: { id: VtuDepartment; label: string }[] = [
   { id: 'CSE', label: 'CSE / ISE' },
@@ -11,7 +12,7 @@ export const DEPARTMENTS: { id: VtuDepartment; label: string }[] = [
   { id: 'CV', label: 'Civil' },
 ]
 
-const FIRST_YEAR_SEM1: SubjectDefinition[] = [
+const PHYSICS_CYCLE_SUBJECTS: SubjectDefinition[] = [
   { code: 'BMATS101', title: 'Mathematics-I', credits: 4, semester: 1, category: 'CORE', maxCie: 50, maxSee: 50 },
   { code: 'BPHYS102', title: 'Applied Physics', credits: 4, semester: 1, category: 'CORE', maxCie: 50, maxSee: 50 },
   { code: 'BPOPS103', title: 'Principles of Programming Using C', credits: 3, semester: 1, category: 'CORE', maxCie: 50, maxSee: 50 },
@@ -22,7 +23,7 @@ const FIRST_YEAR_SEM1: SubjectDefinition[] = [
   { code: 'BIDTK158', title: 'Innovation & Design Thinking', credits: 1, semester: 1, category: 'CORE', maxCie: 50, maxSee: 50 },
 ]
 
-const FIRST_YEAR_SEM2: SubjectDefinition[] = [
+const CHEMISTRY_CYCLE_SUBJECTS: SubjectDefinition[] = [
   { code: 'BMATS201', title: 'Mathematics-II', credits: 4, semester: 2, category: 'CORE', maxCie: 50, maxSee: 50 },
   { code: 'BCHES202', title: 'Applied Chemistry', credits: 4, semester: 2, category: 'CORE', maxCie: 50, maxSee: 50 },
   { code: 'BCEDK203', title: 'Computer-Aided Engg Drawing', credits: 3, semester: 2, category: 'CORE', maxCie: 50, maxSee: 50 },
@@ -32,6 +33,9 @@ const FIRST_YEAR_SEM2: SubjectDefinition[] = [
   { code: 'BKSKK207', title: 'Samskrutika / Balake Kannada', credits: 1, semester: 2, category: 'CORE', maxCie: 50, maxSee: 50 },
   { code: 'BSFHK258', title: 'Scientific Foundations of Health', credits: 1, semester: 2, category: 'CORE', maxCie: 50, maxSee: 50 },
 ]
+
+const FIRST_YEAR_SEM1 = PHYSICS_CYCLE_SUBJECTS
+const FIRST_YEAR_SEM2 = CHEMISTRY_CYCLE_SUBJECTS
 
 const BRANCH_CATALOG: Record<VtuDepartment, Record<number, SubjectDefinition[]>> = {
   CSE: {
@@ -263,9 +267,41 @@ const BRANCH_CATALOG: Record<VtuDepartment, Record<number, SubjectDefinition[]>>
   },
 }
 
+function adaptSubjectForScheme(
+  sub: SubjectDefinition,
+  schemeId: string
+): SubjectDefinition {
+  if (schemeId === '2018') {
+    const code = sub.code.replace(/^B/, '18')
+    return {
+      ...sub,
+      code,
+      maxCie: sub.maxSee === 0 ? 100 : 40,
+      maxSee: sub.maxSee === 0 ? 0 : 60,
+    }
+  }
+  if (schemeId === '2021') {
+    const code = sub.code.replace(/^B/, '21')
+    return { ...sub, code }
+  }
+  return sub
+}
+
 export function getSubjectsForDepartmentSemester(
   department: VtuDepartment,
-  semesterNumber: number
+  semesterNumber: number,
+  options?: { schemeId?: string; cycle?: FirstYearCycle }
 ): SubjectDefinition[] {
-  return BRANCH_CATALOG[department]?.[semesterNumber] ?? []
+  let list: SubjectDefinition[]
+  if (semesterNumber <= 2 && options?.cycle) {
+    list =
+      options.cycle === 'PHYSICS'
+        ? PHYSICS_CYCLE_SUBJECTS
+        : CHEMISTRY_CYCLE_SUBJECTS
+  } else {
+    list = BRANCH_CATALOG[department]?.[semesterNumber] ?? []
+  }
+
+  const schemeId = options?.schemeId ?? '2022'
+  return list.map((sub) => adaptSubjectForScheme(sub, schemeId))
 }

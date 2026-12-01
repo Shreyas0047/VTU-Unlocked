@@ -150,7 +150,7 @@ export function SubjectInspector() {
       {/* CIE Slider */}
       <div>
         <div className="flex justify-between font-mono text-xs text-white/80">
-          <span>CIE Marks (min {Math.ceil((scheme.passingRules.minCiePercent / 100) * maxCie)})</span>
+          <span>CIE · Internals (min {Math.ceil((scheme.passingRules.minCiePercent / 100) * maxCie)})</span>
           <span className="tabular-nums font-bold">
             {currentCie}/{maxCie}
           </span>
@@ -169,7 +169,7 @@ export function SubjectInspector() {
       {maxSee > 0 && (
         <div>
           <div className="flex justify-between font-mono text-xs text-white/80">
-            <span>SEE Marks (min {Math.ceil((scheme.passingRules.minSeePercent / 100) * maxSee)})</span>
+            <span>SEE · External (min {Math.ceil((scheme.passingRules.minSeePercent / 100) * maxSee)})</span>
             <span className="tabular-nums font-bold">
               {currentSee}/{maxSee}
             </span>

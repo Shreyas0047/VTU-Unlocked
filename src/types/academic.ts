@@ -1,4 +1,4 @@
-export type AttemptStatus = 'PASS' | 'FAIL' | 'ABSENT' | 'WITHHELD';
+export type AttemptStatus = 'PASS' | 'FAIL' | 'ABSENT' | 'WITHHELD' | 'PENDING';
 
 export interface CourseAttempt {
   id: string;

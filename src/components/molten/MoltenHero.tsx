@@ -16,6 +16,8 @@ export function MoltenHero({
 }: MoltenHeroProps) {
   const { profile, setIngestOpen } = useAcademicStore()
   const hasData = profile.semesters.length > 0
+  const isSingleSem = profile.semesters.length === 1
+  const singleSemNum = profile.semesters[0]?.semesterNumber ?? 1
 
   return (
     <section className="relative flex min-h-[74svh] flex-col justify-between overflow-hidden bg-[#f6d400] px-4 pb-10 pt-20 text-[#0d0d0d] sm:min-h-[78svh] sm:px-8 sm:pt-24">
@@ -73,7 +75,7 @@ export function MoltenHero({
         </div>
         <div>
           <div className="font-mono text-[10px] uppercase tracking-wider text-white/55">
-            Cumulative CGPA
+            {isSingleSem ? `Sem ${singleSemNum} SGPA` : 'Cumulative CGPA'}
           </div>
           <div className="mt-0.5 font-mono text-xl font-extrabold tabular-nums text-white sm:text-2xl">
             {hasData ? cgpa.toFixed(2) : '--'}

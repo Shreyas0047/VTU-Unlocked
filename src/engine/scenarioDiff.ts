@@ -149,7 +149,7 @@ export function rankRevaluationRoi(
     if (profile.isLateralEntry && sem.semesterNumber <= 2) continue
 
     for (const course of sem.courses) {
-      if (course.credits <= 0 || course.isAudit) continue
+      if (course.credits <= 0 || course.isAudit || course.status === 'PENDING') continue
       const grade = resolveGrade(course, scheme)
       if (
         grade.marksToNextGrade === null ||

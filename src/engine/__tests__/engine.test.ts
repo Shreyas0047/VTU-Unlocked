@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { getSubjectsForDepartmentSemester } from '@/data/branchSubjects'
 import { SCHEMES } from '@/data/schemes'
 import { resolveGrade } from '../grading'
 import {
@@ -164,5 +165,29 @@ describe('Target Solver & Scenario Diff', () => {
     expect(diff.simulatedBacklogs).toBe(0)
     expect(diff.newlyClearedCourseIds).toEqual(['c3'])
     expect(diff.gradeCrossings.some((g) => g.subjectCode === 'BCS502' && g.toGrade === 'A+')).toBe(true)
+  })
+
+  it('excludes PENDING auto-loaded subjects from activeBacklogs and adapts codes by scheme/cycle', () => {
+    const sgpa = calculateSemesterSgpa(
+      [
+        { id: 'p1', subjectCode: 'BCS501', credits: 4, totalMarks: 0, status: 'PENDING' },
+        { id: 'p2', subjectCode: 'BCS502', credits: 4, cieMarks: 42, seeMarks: 40, totalMarks: 82 },
+      ],
+      SCHEMES['2025'],
+      5
+    )
+    expect(sgpa.activeBacklogs).toBe(0)
+    expect(sgpa.registeredCredits).toBe(4)
+    expect(sgpa.displaySgpa).toBe(9)
+
+    const chemSubs = getSubjectsForDepartmentSemester('CSE', 1, {
+      schemeId: '2025',
+      cycle: 'CHEMISTRY',
+    })
+    expect(chemSubs.some((s) => s.code === 'BCHES202')).toBe(true)
+
+    const s18 = getSubjectsForDepartmentSemester('CSE', 5, { schemeId: '2018' })
+    expect(s18[0].code.startsWith('18')).toBe(true)
+    expect(s18[0].maxCie).toBe(40)
   })
 })

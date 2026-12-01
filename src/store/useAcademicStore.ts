@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import {
   getSubjectsForDepartmentSemester,
+  type FirstYearCycle,
   type VtuDepartment,
 } from '@/data/branchSubjects'
 import { getSchemeOrDefault } from '@/data/schemes'
@@ -54,7 +55,8 @@ interface AcademicStore {
   setDepartment: (department: VtuDepartment) => void
   loadDepartmentSemesterSubjects: (
     department: VtuDepartment,
-    semesterNumber: number
+    semesterNumber: number,
+    cycle?: FirstYearCycle
   ) => void
   setLateralEntry: (isLateral: boolean) => void
   setUsn: (usn: string) => void
@@ -135,14 +137,16 @@ export const useAcademicStore = create<AcademicStore>((set, get) => ({
     set({ profile: next })
   },
 
-  loadDepartmentSemesterSubjects: (department, semesterNumber) => {
+  loadDepartmentSemesterSubjects: (department, semesterNumber, cycle) => {
+    const current = get().profile
     const templateSubjects = getSubjectsForDepartmentSemester(
       department,
-      semesterNumber
+      semesterNumber,
+      { schemeId: current.schemeId, cycle }
     )
     if (templateSubjects.length === 0) return
 
-    const next = structuredClone(get().profile)
+    const next = structuredClone(current)
     next.department = department
 
     let sem = next.semesters.find((s) => s.semesterNumber === semesterNumber)
@@ -168,9 +172,8 @@ export const useAcademicStore = create<AcademicStore>((set, get) => ({
           credits: def.credits,
           maxCie: def.maxCie,
           maxSee: def.maxSee,
-          cieMarks: 0,
-          seeMarks: 0,
           totalMarks: 0,
+          status: 'PENDING',
           isAudit: def.category === 'AUDIT',
         })
       }

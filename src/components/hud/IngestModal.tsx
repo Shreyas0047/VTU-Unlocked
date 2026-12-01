@@ -1,24 +1,26 @@
-import { useState } from 'react'
-import { FileUp, Globe, Plus, Sparkles, Trash2, X } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { FileUp, Plus, Sparkles, Trash2, X } from 'lucide-react'
 import {
   DEPARTMENTS,
   getSubjectsForDepartmentSemester,
+  type FirstYearCycle,
   type VtuDepartment,
 } from '@/data/branchSubjects'
 import { getSchemeOrDefault } from '@/data/schemes'
 import { parseResultHtml } from '@/parsers/parseResultHtml'
-import { parseResultPdf } from '@/parsers/parseResultPdf'
 import { useAcademicStore } from '@/store/useAcademicStore'
 import type { ParsedImportRow } from '@/types/academic'
 
-type IngestTab = 'FILE' | 'MANUAL' | 'USN'
+type IngestTab = 'FILE' | 'MANUAL'
 
 export function IngestModal() {
   const {
     profile,
     isIngestOpen,
     setIngestOpen,
+    setUsn,
     setDepartment,
+    setActiveSemester,
     loadDepartmentSemesterSubjects,
     importParsedRows,
     upsertCourse,
@@ -26,10 +28,18 @@ export function IngestModal() {
   } = useAcademicStore()
 
   const [tab, setTab] = useState<IngestTab>('FILE')
+  const [usnDraft, setUsnDraft] = useState(profile.usn ?? '')
+  const [cycle, setCycle] = useState<FirstYearCycle>('PHYSICS')
   const [previewRows, setPreviewRows] = useState<ParsedImportRow[]>([])
   const [detectedUsn, setDetectedUsn] = useState<string>('')
   const [fileError, setFileError] = useState<string | null>(null)
   const [isParsing, setIsParsing] = useState(false)
+
+  useEffect(() => {
+    if (isIngestOpen) {
+      setUsnDraft(profile.usn ?? '')
+    }
+  }, [isIngestOpen, profile.usn])
 
   // Manual add course state
   const [semNum, setSemNum] = useState<number>(
@@ -40,13 +50,6 @@ export function IngestModal() {
   const [credits, setCredits] = useState(4)
   const [cie, setCie] = useState(40)
   const [see, setSee] = useState(38)
-
-  // Live USN Proxy state
-  const [usnInput, setUsnInput] = useState(profile.usn ?? '')
-  const [captchaSessionId, setCaptchaSessionId] = useState<string | null>(null)
-  const [captchaImg, setCaptchaImg] = useState<string | null>(null)
-  const [captchaText, setCaptchaText] = useState('')
-  const [usnStatus, setUsnStatus] = useState<string | null>(null)
 
   if (!isIngestOpen) return null
 
@@ -59,7 +62,7 @@ export function IngestModal() {
     try {
       const lower = file.name.toLowerCase()
       const res = lower.endsWith('.pdf')
-        ? await parseResultPdf(file, scheme)
+        ? await (await import('@/parsers/parseResultPdf')).parseResultPdf(file, scheme)
         : parseResultHtml(await file.text(), scheme)
 
       setPreviewRows(res.rows)
@@ -74,75 +77,11 @@ export function IngestModal() {
     }
   }
 
-  const handleFetchCaptcha = async () => {
-    setUsnStatus('Requesting CAPTCHA from stateless proxy...')
-    try {
-      const resp = await fetch('/api/vtu/captcha')
-      const contentType = resp.headers.get('content-type') ?? ''
-      if (!contentType.includes('application/json')) {
-        throw new Error('PROXY_NOT_RUNNING')
-      }
-      const data = await resp.json()
-      if (!resp.ok) {
-        throw new Error(data.detail || `HTTP ${resp.status}`)
-      }
-      setCaptchaSessionId(data.sessionId)
-      setCaptchaImg(data.captchaImageBase64)
-      setUsnStatus(null)
-    } catch (err) {
-      if (err instanceof Error && err.message !== 'PROXY_NOT_RUNNING') {
-        setUsnStatus(err.message)
-      } else {
-        setUsnStatus(
-          'Stateless proxy is not running on port 8000. Start it with: cd backend && uvicorn main:app --port 8000'
-        )
-      }
-    }
-  }
-
-  const handleFetchResults = async () => {
-    if (!captchaSessionId || !usnInput || !captchaText) return
-    setUsnStatus('Fetching VTU results...')
-    try {
-      const resp = await fetch('/api/vtu/results', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          sessionId: captchaSessionId,
-          usn: usnInput.trim().toUpperCase(),
-          captchaText: captchaText.trim(),
-        }),
-      })
-      const data = await resp.json()
-      if (!resp.ok) {
-        throw new Error(data.detail || 'Portal returned an error')
-      }
-      const rows: ParsedImportRow[] = (data.courses ?? []).map(
-        (c: Record<string, unknown>, idx: number) => ({
-          id: `usn-${String(c.subjectCode)}-${idx}`,
-          semesterNumber: Number(data.semester ?? 1),
-          subjectCode: String(c.subjectCode ?? ''),
-          subjectTitle: String(c.subjectTitle ?? ''),
-          credits: Number(c.credits ?? 3),
-          cieMarks: c.cieMarks !== undefined ? Number(c.cieMarks) : undefined,
-          seeMarks: c.seeMarks !== undefined ? Number(c.seeMarks) : undefined,
-          totalMarks: Number(c.totalMarks ?? 0),
-          status: (c.status as ParsedImportRow['status']) ?? 'PASS',
-          confidence: 'HIGH',
-          warnings: [],
-        })
-      )
-      importParsedRows(rows, { usn: data.usn, replaceExisting: false })
-      setIngestOpen(false)
-    } catch (err) {
-      setUsnStatus(
-        err instanceof Error ? err.message : 'Failed to fetch live results.'
-      )
-    }
-  }
-
   const activeDept: VtuDepartment = profile.department ?? 'CSE'
-  const catalogSubjects = getSubjectsForDepartmentSemester(activeDept, semNum)
+  const catalogSubjects = getSubjectsForDepartmentSemester(activeDept, semNum, {
+    schemeId: profile.schemeId,
+    cycle,
+  })
   const activeSemObj = profile.semesters.find((s) => s.semesterNumber === semNum)
 
   return (
@@ -171,11 +110,10 @@ export function IngestModal() {
         </div>
 
         {/* Tabs */}
-        <div className="grid grid-cols-3 gap-1 border-b border-white/10 bg-[#0d0d0d] p-1.5">
+        <div className="grid grid-cols-2 gap-1 border-b border-white/10 bg-[#0d0d0d] p-1.5">
           {[
             { id: 'FILE' as const, label: 'PDF / HTML Upload' },
-            { id: 'MANUAL' as const, label: 'Manual Grid' },
-            { id: 'USN' as const, label: 'Live USN Proxy' },
+            { id: 'MANUAL' as const, label: 'Manual Marks Grid' },
           ].map((t) => (
             <button
               key={t.id}
@@ -305,17 +243,30 @@ export function IngestModal() {
 
           {tab === 'MANUAL' && (
             <div className="space-y-4">
-              {/* Department + Auto-Populate Bar */}
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-[#0d0d0d] p-3">
-                <div className="flex flex-wrap items-center gap-2">
-                  <label className="font-mono text-xs text-white/70">
-                    Department:
+              {/* USN + Department + Auto-Populate Bar */}
+              <div className="grid gap-3 rounded-xl border border-white/10 bg-[#0d0d0d] p-3 sm:grid-cols-12 sm:items-center">
+                <div className="sm:col-span-5">
+                  <label className="block font-mono text-[10px] uppercase tracking-wider text-white/55">
+                    USN (Optional)
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g., 1RV22CS042"
+                    value={usnDraft}
+                    onChange={(e) => setUsnDraft(e.target.value.toUpperCase())}
+                    className="mt-1 w-full rounded-lg border border-white/15 bg-[#141417] px-2.5 py-1.5 font-mono text-xs uppercase text-white placeholder:text-white/30"
+                  />
+                </div>
+
+                <div className="sm:col-span-4">
+                  <label className="block font-mono text-[10px] uppercase tracking-wider text-white/55">
+                    Department
                   </label>
                   <select
                     aria-label="Department"
                     value={activeDept}
                     onChange={(e) => setDepartment(e.target.value as VtuDepartment)}
-                    className="rounded-lg border border-white/15 bg-[#141417] px-2.5 py-1.5 font-mono text-xs font-semibold text-white"
+                    className="mt-1 w-full rounded-lg border border-white/15 bg-[#141417] px-2.5 py-1.5 font-mono text-xs font-semibold text-white"
                   >
                     {DEPARTMENTS.map((d) => (
                       <option key={d.id} value={d.id}>
@@ -325,15 +276,40 @@ export function IngestModal() {
                   </select>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => loadDepartmentSemesterSubjects(activeDept, semNum)}
-                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-[#f6d400] px-3 py-1.5 text-xs font-bold text-[#0d0d0d] transition hover:brightness-105"
-                >
-                  <Sparkles className="h-3.5 w-3.5" />
-                  Auto-Load {activeDept} Sem {semNum} Subjects
-                </button>
+                <div className="sm:col-span-3 sm:self-end">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      loadDepartmentSemesterSubjects(activeDept, semNum, cycle)
+                    }
+                    className="inline-flex min-h-[34px] w-full items-center justify-center gap-1.5 rounded-lg bg-[#f6d400] px-3 py-1.5 text-xs font-bold text-[#0d0d0d] transition hover:brightness-105"
+                  >
+                    <Sparkles className="h-3.5 w-3.5" />
+                    Load S{semNum}
+                  </button>
+                </div>
               </div>
+
+              {/* 1st Year Cycle Selector (Sem 1 & 2) */}
+              {semNum <= 2 && (
+                <div className="flex items-center gap-2 font-mono text-xs">
+                  <span className="text-white/65">1st Year Cycle:</span>
+                  {(['PHYSICS', 'CHEMISTRY'] as const).map((c) => (
+                    <button
+                      key={c}
+                      type="button"
+                      onClick={() => setCycle(c)}
+                      className={`rounded-lg px-2.5 py-1 text-[11px] font-bold transition ${
+                        cycle === c
+                          ? 'bg-[#f6d400] text-[#0d0d0d]'
+                          : 'border border-white/15 bg-[#0d0d0d] text-white/70'
+                      }`}
+                    >
+                      {c === 'PHYSICS' ? 'Physics Cycle' : 'Chemistry Cycle'}
+                    </button>
+                  ))}
+                </div>
+              )}
 
               {/* Semester Picker */}
               <div className="flex flex-wrap items-center gap-2">
@@ -466,18 +442,22 @@ export function IngestModal() {
                       </span>
                     </div>
                     <div className="flex items-center gap-2 font-mono tabular-nums">
-                      <label className="text-[10px] text-white/50">CIE</label>
+                      <label className="text-[10px] text-white/50" title="Continuous Internal Evaluation (Internals)">
+                        CIE (Int)
+                      </label>
                       <input
                         type="number"
                         min={0}
                         max={c.maxCie ?? 100}
-                        value={c.cieMarks ?? 0}
+                        placeholder="—"
+                        value={c.status === 'PENDING' && c.cieMarks === undefined ? '' : c.cieMarks ?? 0}
                         onChange={(e) => {
                           const nextCie = Number(e.target.value)
                           const nextSee = c.seeMarks ?? 0
                           upsertCourse(semNum, {
                             ...c,
                             cieMarks: nextCie,
+                            status: undefined,
                             totalMarks: Math.min(100, nextCie + nextSee),
                           })
                         }}
@@ -485,18 +465,22 @@ export function IngestModal() {
                       />
                       {(c.maxSee ?? 50) > 0 && (
                         <>
-                          <label className="text-[10px] text-white/50">SEE</label>
+                          <label className="text-[10px] text-white/50" title="Semester End Examination (External)">
+                            SEE (Ext)
+                          </label>
                           <input
                             type="number"
                             min={0}
                             max={c.maxSee ?? 50}
-                            value={c.seeMarks ?? 0}
+                            placeholder="—"
+                            value={c.status === 'PENDING' && c.seeMarks === undefined ? '' : c.seeMarks ?? 0}
                             onChange={(e) => {
                               const nextSee = Number(e.target.value)
                               const nextCie = c.cieMarks ?? 0
                               upsertCourse(semNum, {
                                 ...c,
                                 seeMarks: nextSee,
+                                status: undefined,
                                 totalMarks: Math.min(100, nextCie + nextSee),
                               })
                             }}
@@ -505,7 +489,7 @@ export function IngestModal() {
                         </>
                       )}
                       <span className="w-12 text-right font-bold text-[#f6d400]">
-                        ={c.totalMarks}
+                        {c.status === 'PENDING' ? '—' : `=${c.totalMarks}`}
                       </span>
                       <button
                         type="button"
@@ -519,72 +503,26 @@ export function IngestModal() {
                   </div>
                 ))}
               </div>
-            </div>
-          )}
 
-          {tab === 'USN' && (
-            <div className="space-y-4">
-              <div className="rounded-xl border border-white/10 bg-[#0d0d0d] p-4 text-xs text-white/75">
-                <div className="flex items-center gap-2 font-mono font-bold text-[#f6d400]">
-                  <Globe className="h-4 w-4" />
-                  Stateless VTU Portal Proxy
-                </div>
-                <p className="mt-1">
-                  Your USN and CAPTCHA are forwarded ephemerally and never logged or stored.
-                  If the portal is down, use PDF/HTML upload above.
-                </p>
-              </div>
-
-              <div className="flex flex-wrap gap-2">
-                <input
-                  placeholder="Enter USN (e.g., 1RV22CS042)"
-                  value={usnInput}
-                  onChange={(e) => setUsnInput(e.target.value.toUpperCase())}
-                  className="min-h-[42px] flex-1 rounded-xl border border-white/15 bg-[#0d0d0d] px-3 font-mono text-xs uppercase text-white"
-                />
+              {/* Submit Button for Manual Marks */}
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-3">
+                <span className="font-mono text-[11px] text-white/60">
+                  {(activeSemObj?.courses ?? []).length} subjects in Sem {semNum}
+                </span>
                 <button
                   type="button"
-                  onClick={() => void handleFetchCaptcha()}
-                  className="min-h-[42px] rounded-xl border border-[#f6d400] px-4 text-xs font-bold text-[#f6d400]"
+                  onClick={() => {
+                    if (usnDraft.trim()) {
+                      setUsn(usnDraft)
+                    }
+                    setActiveSemester(semNum)
+                    setIngestOpen(false)
+                  }}
+                  className="inline-flex min-h-[42px] items-center justify-center rounded-xl bg-[#f6d400] px-5 py-2 text-xs font-extrabold text-[#0d0d0d] shadow-md transition hover:brightness-105"
                 >
-                  Load CAPTCHA
+                  Save &amp; View Sem {semNum} Results
                 </button>
               </div>
-
-              {captchaImg && (
-                <div className="flex flex-wrap items-center gap-3 rounded-xl border border-white/10 bg-[#0d0d0d] p-3">
-                  <img
-                    src={captchaImg}
-                    alt="VTU CAPTCHA"
-                    onError={() => {
-                      setCaptchaImg(null)
-                      setUsnStatus(
-                        'CAPTCHA image failed to decode. Click Load CAPTCHA again or use PDF/HTML upload.'
-                      )
-                    }}
-                    className="h-12 rounded bg-white p-1"
-                  />
-                  <input
-                    placeholder="Type CAPTCHA"
-                    value={captchaText}
-                    onChange={(e) => setCaptchaText(e.target.value)}
-                    className="min-h-[40px] flex-1 rounded-lg border border-white/15 bg-[#141417] px-3 font-mono text-xs"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => void handleFetchResults()}
-                    className="min-h-[40px] rounded-lg bg-[#f6d400] px-4 text-xs font-bold text-[#0d0d0d]"
-                  >
-                    Fetch Marks
-                  </button>
-                </div>
-              )}
-
-              {usnStatus && (
-                <div className="rounded-xl border border-amber-400/35 bg-amber-400/10 p-3 font-mono text-xs text-amber-200">
-                  {usnStatus}
-                </div>
-              )}
             </div>
           )}
         </div>

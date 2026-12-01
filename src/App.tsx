@@ -1,17 +1,19 @@
-import { useEffect, useMemo, useRef } from 'react'
-import { Download, Printer, RotateCcw, ShieldCheck } from 'lucide-react'
+import { Suspense, lazy, useEffect, useMemo, useRef } from 'react'
+import { Download, FileUp, Printer, RotateCcw, ShieldCheck } from 'lucide-react'
 import { getSchemeOrDefault } from '@/data/schemes'
 import { calculateCumulativeCgpa } from '@/engine/gpaCalculator'
 import { applySimulation, computeScenarioDiff } from '@/engine/scenarioDiff'
 import { useAcademicStore } from '@/store/useAcademicStore'
-import { CanvasRoot } from '@/scene/CanvasRoot'
 import { MoltenHero } from '@/components/molten/MoltenHero'
 import { MoltenLiquidGrid } from '@/components/molten/MoltenLiquidGrid'
-import { InkCanvas } from '@/components/molten/InkCanvas'
 import { TopBar } from '@/components/hud/TopBar'
 import { SimulatorPanel } from '@/components/hud/SimulatorPanel'
 import { IngestModal } from '@/components/hud/IngestModal'
 import { Accessible2DView } from '@/components/fallback/Accessible2DView'
+
+const CanvasRoot = lazy(() =>
+  import('@/scene/CanvasRoot').then((m) => ({ default: m.CanvasRoot }))
+)
 
 export function App() {
   const {
@@ -22,6 +24,7 @@ export function App() {
     reducedMotion,
     hydrate,
     setCameraMode,
+    setIngestOpen,
     resetAllData,
   } = useAcademicStore()
 
@@ -99,7 +102,10 @@ export function App() {
                     3D Spatial Lab · {cameraMode}
                   </span>
                   <span className="font-mono text-sm font-bold tabular-nums text-white">
-                    CGPA {simCalc.displayCgpa.toFixed(2)}
+                    {profile.semesters.length === 1
+                      ? `Sem ${profile.semesters[0].semesterNumber} SGPA`
+                      : 'CGPA'}{' '}
+                    {simCalc.displayCgpa.toFixed(2)}
                     {diff.cgpaDelta !== 0 && (
                       <span className="ml-1.5 text-amber-300">
                         ({diff.cgpaDelta > 0 ? '+' : ''}
@@ -134,10 +140,38 @@ export function App() {
               {/* Split Stage: Mobile Top-44svh 3D + Bottom Controls | Desktop 8/4 Split */}
               <div className="grid gap-4 lg:grid-cols-12">
                 <div className="relative h-[44svh] min-h-[300px] overflow-hidden rounded-2xl border border-white/15 bg-[#0b0c10] lg:col-span-8 lg:h-[640px]">
-                  <CanvasRoot fallback={<Accessible2DView />} />
-                  <div className="pointer-events-none absolute bottom-3 left-3 rounded-lg border border-white/10 bg-[#0d0d0d]/80 px-2.5 py-1 font-mono text-[10px] text-white/60 backdrop-blur">
-                    Drag to orbit · Scroll/pinch to zoom · Tap pillars or prisms
-                  </div>
+                  <Suspense
+                    fallback={
+                      <div className="flex h-full items-center justify-center font-mono text-xs text-white/60">
+                        Loading 3D Spatial Lab...
+                      </div>
+                    }
+                  >
+                    <CanvasRoot fallback={<Accessible2DView />} />
+                  </Suspense>
+
+                  {profile.semesters.length === 0 ? (
+                    <div className="absolute inset-0 flex flex-col items-center justify-center bg-[#0b0c10]/70 p-6 text-center backdrop-blur-[2px]">
+                      <div className="font-mono text-xs font-bold uppercase tracking-wider text-[#f6d400]">
+                        3D Lab Ready
+                      </div>
+                      <p className="mt-1 max-w-sm text-sm text-white/80">
+                        Upload your VTU result PDF/HTML or enter marks manually to visualize your SGPA pillars &amp; placement cutoffs.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => setIngestOpen(true)}
+                        className="mt-4 inline-flex min-h-[42px] items-center gap-2 rounded-xl bg-[#f6d400] px-4 py-2 text-xs font-extrabold text-[#0d0d0d]"
+                      >
+                        <FileUp className="h-4 w-4" />
+                        Add Marks Now
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="pointer-events-none absolute bottom-3 left-3 rounded-lg border border-white/10 bg-[#0d0d0d]/80 px-2.5 py-1 font-mono text-[10px] text-white/60 backdrop-blur">
+                      Drag to orbit · Scroll/pinch to zoom · Tap pillars or prisms
+                    </div>
+                  )}
                 </div>
 
                 <div className="lg:col-span-4 lg:max-h-[640px] lg:overflow-y-auto lg:pr-1">
@@ -151,13 +185,8 @@ export function App() {
         <MoltenLiquidGrid onSelectSubject={jumpToLab} />
       </main>
 
-      {/* Molten Ink Footer */}
+      {/* Footer */}
       <footer className="relative overflow-hidden bg-[#0d0d0d] px-4 py-14 text-[#f6d400] sm:px-8 sm:py-20">
-        <InkCanvas
-          mode="footer"
-          color={[0.96, 0.83, 0.0]}
-          reducedMotion={reducedMotion}
-        />
         <div className="relative z-10 mx-auto max-w-6xl">
           <div className="font-extrabold leading-[0.88] tracking-[-0.04em] text-[clamp(40px,9vw,120px)]">
             Stay unlocked.
