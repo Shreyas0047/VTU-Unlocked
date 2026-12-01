@@ -1,0 +1,322 @@
+import { create } from 'zustand'
+import { DEMO_PERSONAS } from '@/data/demoPersonas'
+import { getSchemeOrDefault } from '@/data/schemes'
+import type {
+  CameraViewMode,
+  CourseAttempt,
+  ParsedImportRow,
+  SimulationState,
+  StudentAcademicProfile,
+} from '@/types/academic'
+import {
+  clearLocalProfile,
+  loadProfileLocally,
+  saveProfileLocally,
+} from './persistence'
+
+const DEFAULT_SIMULATION: SimulationState = {
+  targetCgpa: 8.0,
+  remainingCredits: 40,
+  seeAdjustments: {},
+  cieAdjustments: {},
+  revaluationOverrides: {},
+  simulatedClearedCourseIds: [],
+  activePlacementPresetId: 'core-eng',
+}
+
+interface AcademicStore {
+  profile: StudentAcademicProfile
+  simulation: SimulationState
+  activeSemesterNumber: number
+  selectedCourseId: string | null
+  cameraMode: CameraViewMode
+  is2DMode: boolean
+  reducedMotion: boolean
+  isIngestOpen: boolean
+  isHydrated: boolean
+
+  hydrate: () => Promise<void>
+  setSchemeId: (schemeId: string) => void
+  setLateralEntry: (isLateral: boolean) => void
+  setUsn: (usn: string) => void
+  loadDemoPersona: (personaId: string) => void
+  importParsedRows: (
+    rows: ParsedImportRow[],
+    options?: { usn?: string; schemeId?: string; replaceExisting?: boolean }
+  ) => void
+  upsertCourse: (semesterNumber: number, course: CourseAttempt) => void
+  deleteCourse: (semesterNumber: number, courseId: string) => void
+  resetAllData: () => Promise<void>
+
+  setActiveSemester: (semesterNumber: number) => void
+  selectCourse: (courseId: string | null) => void
+  setCameraMode: (mode: CameraViewMode) => void
+  set2DMode: (enabled: boolean) => void
+  setReducedMotion: (enabled: boolean) => void
+  setIngestOpen: (open: boolean) => void
+
+  setTargetCgpa: (target: number) => void
+  setRemainingCredits: (credits: number) => void
+  setSeeAdjustment: (courseId: string, marks: number | undefined) => void
+  setCieAdjustment: (courseId: string, marks: number | undefined) => void
+  setRevaluationOverride: (courseId: string, marks: number | undefined) => void
+  toggleSimulatedCleared: (courseId: string) => void
+  setActivePlacementPresetId: (presetId: string) => void
+  resetSimulation: () => void
+}
+
+const initialProfile = structuredClone(DEMO_PERSONAS[0].profile)
+
+function persist(profile: StudentAcademicProfile) {
+  void saveProfileLocally({
+    ...profile,
+    updatedAt: new Date().toISOString(),
+  })
+}
+
+export const useAcademicStore = create<AcademicStore>((set, get) => ({
+  profile: initialProfile,
+  simulation: DEFAULT_SIMULATION,
+  activeSemesterNumber:
+    initialProfile.semesters[initialProfile.semesters.length - 1]
+      ?.semesterNumber ?? 1,
+  selectedCourseId:
+    initialProfile.semesters[initialProfile.semesters.length - 1]?.courses[0]
+      ?.id ?? null,
+  cameraMode: 'OVERVIEW',
+  is2DMode: false,
+  reducedMotion:
+    typeof window !== 'undefined' &&
+    window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
+  isIngestOpen: false,
+  isHydrated: false,
+
+  hydrate: async () => {
+    const saved = await loadProfileLocally()
+    if (saved && saved.semesters.length > 0) {
+      const lastSem =
+        saved.semesters[saved.semesters.length - 1]?.semesterNumber ?? 1
+      set({
+        profile: saved,
+        activeSemesterNumber: lastSem,
+        selectedCourseId:
+          saved.semesters.find((s) => s.semesterNumber === lastSem)?.courses[0]
+            ?.id ?? null,
+        isHydrated: true,
+      })
+    } else {
+      set({ isHydrated: true })
+    }
+  },
+
+  setSchemeId: (schemeId) => {
+    const next = { ...get().profile, schemeId }
+    persist(next)
+    set({ profile: next })
+  },
+
+  setLateralEntry: (isLateralEntry) => {
+    const next = { ...get().profile, isLateralEntry }
+    persist(next)
+    set({ profile: next })
+  },
+
+  setUsn: (usn) => {
+    const next = { ...get().profile, usn: usn.trim().toUpperCase() }
+    persist(next)
+    set({ profile: next })
+  },
+
+  loadDemoPersona: (personaId) => {
+    const found =
+      DEMO_PERSONAS.find((p) => p.id === personaId) ?? DEMO_PERSONAS[0]
+    const next = structuredClone(found.profile)
+    const lastSem =
+      next.semesters[next.semesters.length - 1]?.semesterNumber ?? 1
+    persist(next)
+    set({
+      profile: next,
+      simulation: DEFAULT_SIMULATION,
+      activeSemesterNumber: lastSem,
+      selectedCourseId:
+        next.semesters.find((s) => s.semesterNumber === lastSem)?.courses[0]
+          ?.id ?? null,
+    })
+  },
+
+  importParsedRows: (rows, options) => {
+    const current = get().profile
+    const schemeId = options?.schemeId ?? current.schemeId
+    const scheme = getSchemeOrDefault(schemeId)
+
+    const baseSemesters = options?.replaceExisting
+      ? []
+      : structuredClone(current.semesters)
+
+    for (const row of rows) {
+      let sem = baseSemesters.find(
+        (s) => s.semesterNumber === row.semesterNumber
+      )
+      if (!sem) {
+        sem = {
+          semesterNumber: row.semesterNumber,
+          label: `Sem ${row.semesterNumber}`,
+          courses: [],
+        }
+        baseSemesters.push(sem)
+      }
+
+      const code = row.subjectCode.trim().toUpperCase()
+      const def = scheme.subjects[code]
+      const course: CourseAttempt = {
+        id: row.id || `${row.semesterNumber}-${code}-${Date.now()}`,
+        subjectCode: code,
+        subjectTitle: row.subjectTitle || def?.title || code,
+        credits: row.credits ?? def?.credits ?? 3,
+        cieMarks: row.cieMarks,
+        seeMarks: row.seeMarks,
+        maxCie: row.maxCie ?? def?.maxCie,
+        maxSee: row.maxSee ?? def?.maxSee,
+        totalMarks: row.totalMarks,
+        status: row.status,
+        isAudit: row.isAudit ?? def?.category === 'AUDIT',
+      }
+
+      const existingIdx = sem.courses.findIndex((c) => c.subjectCode === code)
+      if (existingIdx >= 0) {
+        sem.courses[existingIdx] = course
+      } else {
+        sem.courses.push(course)
+      }
+    }
+
+    baseSemesters.sort((a, b) => a.semesterNumber - b.semesterNumber)
+
+    const nextProfile: StudentAcademicProfile = {
+      ...current,
+      usn: options?.usn ? options.usn.trim().toUpperCase() : current.usn,
+      schemeId,
+      semesters: baseSemesters,
+      updatedAt: new Date().toISOString(),
+    }
+
+    const lastSem =
+      baseSemesters[baseSemesters.length - 1]?.semesterNumber ?? 1
+    persist(nextProfile)
+    set({
+      profile: nextProfile,
+      simulation: DEFAULT_SIMULATION,
+      activeSemesterNumber: lastSem,
+      selectedCourseId:
+        baseSemesters.find((s) => s.semesterNumber === lastSem)?.courses[0]
+          ?.id ?? null,
+    })
+  },
+
+  upsertCourse: (semesterNumber, course) => {
+    const next = structuredClone(get().profile)
+    let sem = next.semesters.find((s) => s.semesterNumber === semesterNumber)
+    if (!sem) {
+      sem = {
+        semesterNumber,
+        label: `Sem ${semesterNumber}`,
+        courses: [],
+      }
+      next.semesters.push(sem)
+      next.semesters.sort((a, b) => a.semesterNumber - b.semesterNumber)
+    }
+    const idx = sem.courses.findIndex((c) => c.id === course.id)
+    if (idx >= 0) {
+      sem.courses[idx] = course
+    } else {
+      sem.courses.push(course)
+    }
+    persist(next)
+    set({ profile: next, selectedCourseId: course.id })
+  },
+
+  deleteCourse: (semesterNumber, courseId) => {
+    const next = structuredClone(get().profile)
+    const sem = next.semesters.find((s) => s.semesterNumber === semesterNumber)
+    if (!sem) return
+    sem.courses = sem.courses.filter((c) => c.id !== courseId)
+    next.semesters = next.semesters.filter((s) => s.courses.length > 0)
+    persist(next)
+    set({ profile: next })
+  },
+
+  resetAllData: async () => {
+    await clearLocalProfile()
+    const fresh = structuredClone(DEMO_PERSONAS[0].profile)
+    set({
+      profile: fresh,
+      simulation: DEFAULT_SIMULATION,
+      activeSemesterNumber: 5,
+      selectedCourseId: fresh.semesters[fresh.semesters.length - 1]?.courses[0]?.id ?? null,
+    })
+  },
+
+  setActiveSemester: (semesterNumber) => {
+    const sem = get().profile.semesters.find(
+      (s) => s.semesterNumber === semesterNumber
+    )
+    set({
+      activeSemesterNumber: semesterNumber,
+      selectedCourseId: sem?.courses[0]?.id ?? null,
+    })
+  },
+
+  selectCourse: (courseId) => set({ selectedCourseId: courseId }),
+  setCameraMode: (cameraMode) => set({ cameraMode }),
+  set2DMode: (is2DMode) => set({ is2DMode }),
+  setReducedMotion: (reducedMotion) => set({ reducedMotion }),
+  setIngestOpen: (isIngestOpen) => set({ isIngestOpen }),
+
+  setTargetCgpa: (targetCgpa) =>
+    set((s) => ({ simulation: { ...s.simulation, targetCgpa } })),
+
+  setRemainingCredits: (remainingCredits) =>
+    set((s) => ({ simulation: { ...s.simulation, remainingCredits } })),
+
+  setSeeAdjustment: (courseId, marks) =>
+    set((s) => {
+      const next = { ...s.simulation.seeAdjustments }
+      if (marks === undefined) delete next[courseId]
+      else next[courseId] = marks
+      return { simulation: { ...s.simulation, seeAdjustments: next } }
+    }),
+
+  setCieAdjustment: (courseId, marks) =>
+    set((s) => {
+      const next = { ...s.simulation.cieAdjustments }
+      if (marks === undefined) delete next[courseId]
+      else next[courseId] = marks
+      return { simulation: { ...s.simulation, cieAdjustments: next } }
+    }),
+
+  setRevaluationOverride: (courseId, marks) =>
+    set((s) => {
+      const next = { ...s.simulation.revaluationOverrides }
+      if (marks === undefined) delete next[courseId]
+      else next[courseId] = marks
+      return { simulation: { ...s.simulation, revaluationOverrides: next } }
+    }),
+
+  toggleSimulatedCleared: (courseId) =>
+    set((s) => {
+      const exists = s.simulation.simulatedClearedCourseIds.includes(courseId)
+      const next = exists
+        ? s.simulation.simulatedClearedCourseIds.filter((id) => id !== courseId)
+        : [...s.simulation.simulatedClearedCourseIds, courseId]
+      return {
+        simulation: { ...s.simulation, simulatedClearedCourseIds: next },
+      }
+    }),
+
+  setActivePlacementPresetId: (activePlacementPresetId) =>
+    set((s) => ({
+      simulation: { ...s.simulation, activePlacementPresetId },
+    })),
+
+  resetSimulation: () => set({ simulation: DEFAULT_SIMULATION }),
+}))

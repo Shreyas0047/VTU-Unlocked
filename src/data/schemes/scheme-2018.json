@@ -1,0 +1,36 @@
+{
+  "schemeId": "2018",
+  "label": "VTU 2018 Scheme (CBCS)",
+  "defaultMaxCie": 40,
+  "defaultMaxSee": 60,
+  "passingRules": {
+    "minCiePercent": 40,
+    "minSeePercent": 35,
+    "minAggregatePercent": 40
+  },
+  "gradingScale": [
+    { "minMarks": 90, "maxMarks": 100, "gradeLetter": "S", "gradePoints": 10, "isPass": true },
+    { "minMarks": 80, "maxMarks": 89, "gradeLetter": "A", "gradePoints": 9, "isPass": true },
+    { "minMarks": 70, "maxMarks": 79, "gradeLetter": "B", "gradePoints": 8, "isPass": true },
+    { "minMarks": 60, "maxMarks": 69, "gradeLetter": "C", "gradePoints": 7, "isPass": true },
+    { "minMarks": 45, "maxMarks": 59, "gradeLetter": "D", "gradePoints": 6, "isPass": true },
+    { "minMarks": 40, "maxMarks": 44, "gradeLetter": "E", "gradePoints": 4, "isPass": true },
+    { "minMarks": 0, "maxMarks": 39, "gradeLetter": "F", "gradePoints": 0, "isPass": false }
+  ],
+  "percentageFormula": {
+    "type": "cgpa_minus_0_75_x_10",
+    "notes": "VTU 2018 CBCS: Percentage = (CGPA - 0.75) * 10"
+  },
+  "placementCutoffs": [
+    { "id": "mass-it", "label": "Standard IT / Mass", "minCgpa": 6.0, "maxActiveBacklogs": 0, "allowBacklogHistory": true },
+    { "id": "core-eng", "label": "Core / Tier-2 Tech", "minCgpa": 7.0, "maxActiveBacklogs": 0, "allowBacklogHistory": true },
+    { "id": "dream-tech", "label": "Dream / Product", "minCgpa": 7.5, "maxActiveBacklogs": 0, "allowBacklogHistory": false },
+    { "id": "super-dream", "label": "Super-Dream / FAANG", "minCgpa": 8.5, "maxActiveBacklogs": 0, "allowBacklogHistory": false }
+  ],
+  "subjects": {
+    "18CS32": { "code": "18CS32", "title": "Data Structures and Applications", "credits": 4, "semester": 3, "category": "CORE" },
+    "18CS42": { "code": "18CS42", "title": "Design and Analysis of Algorithms", "credits": 4, "semester": 4, "category": "CORE" },
+    "18CS51": { "code": "18CS51", "title": "Management & Entrepreneurship", "credits": 3, "semester": 5, "category": "CORE" },
+    "18CS52": { "code": "18CS52", "title": "Computer Networks & Security", "credits": 4, "semester": 5, "category": "CORE" }
+  }
+}
