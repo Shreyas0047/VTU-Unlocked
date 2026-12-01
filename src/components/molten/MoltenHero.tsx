@@ -1,7 +1,5 @@
 import { ArrowDown, FileUp, Grid3X3, Sparkles } from 'lucide-react'
-import { DEMO_PERSONAS } from '@/data/demoPersonas'
 import { useAcademicStore } from '@/store/useAcademicStore'
-import { InkCanvas } from './InkCanvas'
 
 interface MoltenHeroProps {
   cgpa: number
@@ -16,18 +14,11 @@ export function MoltenHero({
   activeBacklogs,
   onJumpToLab,
 }: MoltenHeroProps) {
-  const {
-    profile,
-    reducedMotion,
-    loadDemoPersona,
-    setIngestOpen,
-  } = useAcademicStore()
+  const { profile, setIngestOpen } = useAcademicStore()
+  const hasData = profile.semesters.length > 0
 
   return (
-    <section className="relative flex min-h-[78svh] flex-col justify-between overflow-hidden bg-[#f6d400] px-4 pb-10 pt-20 text-[#0d0d0d] sm:min-h-[82svh] sm:px-8 sm:pt-24">
-      <InkCanvas mode="hero" color={[0.05, 0.05, 0.05]} reducedMotion={reducedMotion} />
-
-      {/* Wordmark */}
+    <section className="relative flex min-h-[74svh] flex-col justify-between overflow-hidden bg-[#f6d400] px-4 pb-10 pt-20 text-[#0d0d0d] sm:min-h-[78svh] sm:px-8 sm:pt-24">
       <div className="relative z-10 mx-auto w-full max-w-6xl">
         <div className="inline-flex items-center gap-2 rounded-full border border-[#0d0d0d]/20 bg-[#0d0d0d]/5 px-3 py-1 font-mono text-[11px] font-semibold uppercase tracking-wider text-[#0d0d0d]/80">
           <Sparkles className="h-3.5 w-3.5" />
@@ -48,7 +39,6 @@ export function MoltenHero({
           revaluation ROI optimizer, and placement cutoff explorer.
         </p>
 
-        {/* Primary Action Bar */}
         <div className="mt-6 flex flex-wrap items-center gap-3">
           <button
             type="button"
@@ -69,39 +59,6 @@ export function MoltenHero({
             <ArrowDown className="h-4 w-4" />
           </button>
         </div>
-
-        {/* 1-Click Sample Personas */}
-        <div className="mt-7">
-          <div className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#0d0d0d]/65">
-            Instant Demo Profiles
-          </div>
-          <div className="mt-2 flex flex-wrap gap-2">
-            {DEMO_PERSONAS.map((persona) => {
-              const isCurrent = profile.usn === persona.profile.usn
-              return (
-                <button
-                  key={persona.id}
-                  type="button"
-                  onClick={() => loadDemoPersona(persona.id)}
-                  className={`min-h-[40px] rounded-xl border px-3.5 py-2 text-left transition ${
-                    isCurrent
-                      ? 'border-[#0d0d0d] bg-[#0d0d0d] text-[#f6d400]'
-                      : 'border-[#0d0d0d]/25 bg-[#0d0d0d]/5 text-[#0d0d0d] hover:bg-[#0d0d0d]/10'
-                  }`}
-                >
-                  <div className="font-mono text-xs font-bold">{persona.label}</div>
-                  <div
-                    className={`text-[11px] ${
-                      isCurrent ? 'text-[#f6d400]/80' : 'text-[#0d0d0d]/70'
-                    }`}
-                  >
-                    {persona.subtitle}
-                  </div>
-                </button>
-              )
-            })}
-          </div>
-        </div>
       </div>
 
       {/* Bottom Live Telemetry Strip */}
@@ -111,7 +68,7 @@ export function MoltenHero({
             Active USN
           </div>
           <div className="mt-0.5 font-mono text-sm font-bold text-[#f6d400] sm:text-base">
-            {profile.usn || 'CUSTOM'}
+            {profile.usn || 'NOT SET'}
           </div>
         </div>
         <div>
@@ -119,7 +76,7 @@ export function MoltenHero({
             Cumulative CGPA
           </div>
           <div className="mt-0.5 font-mono text-xl font-extrabold tabular-nums text-white sm:text-2xl">
-            {cgpa.toFixed(2)}
+            {hasData ? cgpa.toFixed(2) : '--'}
           </div>
         </div>
         <div>
@@ -127,7 +84,7 @@ export function MoltenHero({
             VTU Percentage
           </div>
           <div className="mt-0.5 font-mono text-xl font-extrabold tabular-nums text-emerald-400 sm:text-2xl">
-            {percentage.toFixed(1)}%
+            {hasData ? `${percentage.toFixed(1)}%` : '--'}
           </div>
         </div>
         <div>
@@ -136,10 +93,10 @@ export function MoltenHero({
           </div>
           <div
             className={`mt-0.5 font-mono text-xl font-extrabold tabular-nums sm:text-2xl ${
-              activeBacklogs > 0 ? 'text-rose-400' : 'text-emerald-400'
+              hasData && activeBacklogs > 0 ? 'text-rose-400' : 'text-emerald-400'
             }`}
           >
-            {activeBacklogs}
+            {hasData ? activeBacklogs : '--'}
           </div>
         </div>
       </div>

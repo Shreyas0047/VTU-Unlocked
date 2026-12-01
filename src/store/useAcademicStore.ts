@@ -1,5 +1,4 @@
 import { create } from 'zustand'
-import { DEMO_PERSONAS } from '@/data/demoPersonas'
 import { getSchemeOrDefault } from '@/data/schemes'
 import type {
   CameraViewMode,
@@ -24,6 +23,16 @@ const DEFAULT_SIMULATION: SimulationState = {
   activePlacementPresetId: 'core-eng',
 }
 
+function createEmptyProfile(): StudentAcademicProfile {
+  return {
+    usn: '',
+    schemeId: '2022',
+    isLateralEntry: false,
+    semesters: [],
+    updatedAt: new Date().toISOString(),
+  }
+}
+
 interface AcademicStore {
   profile: StudentAcademicProfile
   simulation: SimulationState
@@ -39,7 +48,6 @@ interface AcademicStore {
   setSchemeId: (schemeId: string) => void
   setLateralEntry: (isLateral: boolean) => void
   setUsn: (usn: string) => void
-  loadDemoPersona: (personaId: string) => void
   importParsedRows: (
     rows: ParsedImportRow[],
     options?: { usn?: string; schemeId?: string; replaceExisting?: boolean }
@@ -65,7 +73,7 @@ interface AcademicStore {
   resetSimulation: () => void
 }
 
-const initialProfile = structuredClone(DEMO_PERSONAS[0].profile)
+const initialProfile = createEmptyProfile()
 
 function persist(profile: StudentAcademicProfile) {
   void saveProfileLocally({
@@ -77,12 +85,8 @@ function persist(profile: StudentAcademicProfile) {
 export const useAcademicStore = create<AcademicStore>((set, get) => ({
   profile: initialProfile,
   simulation: DEFAULT_SIMULATION,
-  activeSemesterNumber:
-    initialProfile.semesters[initialProfile.semesters.length - 1]
-      ?.semesterNumber ?? 1,
-  selectedCourseId:
-    initialProfile.semesters[initialProfile.semesters.length - 1]?.courses[0]
-      ?.id ?? null,
+  activeSemesterNumber: 1,
+  selectedCourseId: null,
   cameraMode: 'OVERVIEW',
   is2DMode: false,
   reducedMotion:
@@ -125,23 +129,6 @@ export const useAcademicStore = create<AcademicStore>((set, get) => ({
     const next = { ...get().profile, usn: usn.trim().toUpperCase() }
     persist(next)
     set({ profile: next })
-  },
-
-  loadDemoPersona: (personaId) => {
-    const found =
-      DEMO_PERSONAS.find((p) => p.id === personaId) ?? DEMO_PERSONAS[0]
-    const next = structuredClone(found.profile)
-    const lastSem =
-      next.semesters[next.semesters.length - 1]?.semesterNumber ?? 1
-    persist(next)
-    set({
-      profile: next,
-      simulation: DEFAULT_SIMULATION,
-      activeSemesterNumber: lastSem,
-      selectedCourseId:
-        next.semesters.find((s) => s.semesterNumber === lastSem)?.courses[0]
-          ?.id ?? null,
-    })
   },
 
   importParsedRows: (rows, options) => {
@@ -247,12 +234,11 @@ export const useAcademicStore = create<AcademicStore>((set, get) => ({
 
   resetAllData: async () => {
     await clearLocalProfile()
-    const fresh = structuredClone(DEMO_PERSONAS[0].profile)
     set({
-      profile: fresh,
+      profile: createEmptyProfile(),
       simulation: DEFAULT_SIMULATION,
-      activeSemesterNumber: 5,
-      selectedCourseId: fresh.semesters[fresh.semesters.length - 1]?.courses[0]?.id ?? null,
+      activeSemesterNumber: 1,
+      selectedCourseId: null,
     })
   },
 

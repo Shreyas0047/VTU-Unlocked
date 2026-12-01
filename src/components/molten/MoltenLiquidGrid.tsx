@@ -3,7 +3,6 @@ import { getSchemeOrDefault } from '@/data/schemes'
 import { resolveGrade } from '@/engine/grading'
 import { applySimulation } from '@/engine/scenarioDiff'
 import { useAcademicStore } from '@/store/useAcademicStore'
-import { InkCanvas } from './InkCanvas'
 
 interface MoltenLiquidGridProps {
   onSelectSubject: () => void
@@ -15,9 +14,9 @@ export function MoltenLiquidGrid({ onSelectSubject }: MoltenLiquidGridProps) {
     simulation,
     activeSemesterNumber,
     selectedCourseId,
-    reducedMotion,
     selectCourse,
     setCameraMode,
+    setIngestOpen,
   } = useAcademicStore()
 
   const [revealedId, setRevealedId] = useState<string | null>(null)
@@ -35,7 +34,6 @@ export function MoltenLiquidGrid({ onSelectSubject }: MoltenLiquidGridProps) {
 
   return (
     <section className="relative overflow-hidden bg-[#f6d400] px-4 py-12 text-[#0d0d0d] sm:px-8 sm:py-16">
-      <InkCanvas mode="works" color={[0.05, 0.05, 0.05]} reducedMotion={reducedMotion} />
 
       <div className="relative z-10 mx-auto max-w-6xl">
         <div className="flex flex-wrap items-end justify-between gap-4">
@@ -63,6 +61,23 @@ export function MoltenLiquidGrid({ onSelectSubject }: MoltenLiquidGridProps) {
           </div>
         </div>
 
+        {courses.length === 0 ? (
+          <div className="mt-6 flex flex-col items-start justify-between gap-4 rounded-2xl border-2 border-dashed border-[#0d0d0d]/25 bg-[#0d0d0d]/5 p-6 sm:flex-row sm:items-center">
+            <div>
+              <div className="text-base font-bold">No marks loaded yet</div>
+              <div className="text-sm text-[#0d0d0d]/70">
+                Upload your VTU result PDF/HTML or add subjects manually to populate the grid.
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setIngestOpen(true)}
+              className="rounded-xl bg-[#0d0d0d] px-4 py-2.5 text-xs font-bold text-[#f6d400]"
+            >
+              Add Marks Now
+            </button>
+          </div>
+        ) : (
         <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
           {courses.map((course) => {
             const grade = resolveGrade(course, scheme)
@@ -129,6 +144,7 @@ export function MoltenLiquidGrid({ onSelectSubject }: MoltenLiquidGridProps) {
             )
           })}
         </div>
+        )}
       </div>
     </section>
   )

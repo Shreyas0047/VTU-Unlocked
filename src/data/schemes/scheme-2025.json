@@ -1,0 +1,32 @@
+{
+  "schemeId": "2025",
+  "label": "VTU 2025 Scheme (OBE / CBCS)",
+  "defaultMaxCie": 50,
+  "defaultMaxSee": 50,
+  "passingRules": {
+    "minCiePercent": 40,
+    "minSeePercent": 35,
+    "minAggregatePercent": 40
+  },
+  "gradingScale": [
+    { "minMarks": 90, "maxMarks": 100, "gradeLetter": "O", "gradePoints": 10, "isPass": true },
+    { "minMarks": 80, "maxMarks": 89, "gradeLetter": "A+", "gradePoints": 9, "isPass": true },
+    { "minMarks": 70, "maxMarks": 79, "gradeLetter": "A", "gradePoints": 8, "isPass": true },
+    { "minMarks": 60, "maxMarks": 69, "gradeLetter": "B+", "gradePoints": 7, "isPass": true },
+    { "minMarks": 55, "maxMarks": 59, "gradeLetter": "B", "gradePoints": 6, "isPass": true },
+    { "minMarks": 50, "maxMarks": 54, "gradeLetter": "C", "gradePoints": 5, "isPass": true },
+    { "minMarks": 40, "maxMarks": 49, "gradeLetter": "P", "gradePoints": 4, "isPass": true },
+    { "minMarks": 0, "maxMarks": 39, "gradeLetter": "F", "gradePoints": 0, "isPass": false }
+  ],
+  "percentageFormula": {
+    "type": "cgpa_x_10",
+    "notes": "VTU 2025 Scheme: Percentage = CGPA * 10"
+  },
+  "placementCutoffs": [
+    { "id": "mass-it", "label": "Standard IT / Mass", "minCgpa": 6.0, "maxActiveBacklogs": 0, "allowBacklogHistory": true },
+    { "id": "core-eng", "label": "Core / Tier-2 Tech", "minCgpa": 7.0, "maxActiveBacklogs": 0, "allowBacklogHistory": true },
+    { "id": "dream-tech", "label": "Dream / Product", "minCgpa": 7.5, "maxActiveBacklogs": 0, "allowBacklogHistory": false },
+    { "id": "super-dream", "label": "Super-Dream / FAANG", "minCgpa": 8.5, "maxActiveBacklogs": 0, "allowBacklogHistory": false }
+  ],
+  "subjects": {}
+}

@@ -93,33 +93,6 @@ export function InkCanvas({
     )
     observer.observe(canvas)
 
-    const ptr = { x: 0.5, y: 0.5, active: false }
-    const trail: { x: number; y: number; r: number; life: number }[] = []
-
-    const onPointer = (e: PointerEvent) => {
-      const rect = canvas.getBoundingClientRect()
-      if (
-        e.clientX >= rect.left &&
-        e.clientX <= rect.right &&
-        e.clientY >= rect.top &&
-        e.clientY <= rect.bottom
-      ) {
-        ptr.x = (e.clientX - rect.left) / Math.max(1, rect.width)
-        ptr.y = 1 - (e.clientY - rect.top) / Math.max(1, rect.height)
-        ptr.active = true
-        trail.push({
-          x: ptr.x * canvas.width,
-          y: ptr.y * canvas.height,
-          r: Math.min(canvas.width, canvas.height) * (mode === 'works' ? 0.12 : 0.08),
-          life: 1.0,
-        })
-        if (trail.length > 16) trail.shift()
-      }
-    }
-
-    window.addEventListener('pointermove', onPointer, { passive: true })
-    window.addEventListener('pointerdown', onPointer, { passive: true })
-
     let raf = 0
     const start = performance.now()
 
@@ -140,7 +113,7 @@ export function InkCanvas({
       const pts = new Float32Array(24 * 3)
       let count = 0
 
-      // Ambient wandering blobs
+      // Ambient wandering blobs only (no cursor trail)
       const ambientCount = mode === 'works' ? 4 : 5
       for (let i = 0; i < ambientCount; i++) {
         const ax =
@@ -152,20 +125,6 @@ export function InkCanvas({
         pts[count * 3 + 1] = ay
         pts[count * 3 + 2] = ar
         count++
-      }
-
-      for (let i = trail.length - 1; i >= 0; i--) {
-        trail[i].life -= 0.018
-        if (trail[i].life <= 0) {
-          trail.splice(i, 1)
-          continue
-        }
-        if (count < 24) {
-          pts[count * 3] = trail[i].x
-          pts[count * 3 + 1] = trail[i].y
-          pts[count * 3 + 2] = trail[i].r * trail[i].life
-          count++
-        }
       }
 
       gl.clearColor(0, 0, 0, 0)
@@ -182,8 +141,6 @@ export function InkCanvas({
     return () => {
       cancelAnimationFrame(raf)
       observer.disconnect()
-      window.removeEventListener('pointermove', onPointer)
-      window.removeEventListener('pointerdown', onPointer)
     }
   }, [color, mode, reducedMotion])
 
