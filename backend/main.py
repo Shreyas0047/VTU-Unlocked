@@ -8,11 +8,13 @@ Never logs or persists USN, CAPTCHA text, or student marks.
 from __future__ import annotations
 
 import base64
+import os
 import re
 import time
 import uuid
 from collections import defaultdict, deque
 from typing import Any
+from urllib.parse import urljoin
 
 import httpx
 from bs4 import BeautifulSoup
@@ -20,11 +22,20 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
-VTU_BASE_URL = "https://results.vtu.ac.in"
+VTU_BASE_URL = os.environ.get("VTU_BASE_URL", "https://results.vtu.ac.in").rstrip("/")
+VTU_RESULT_URL = os.environ.get("VTU_RESULT_URL", "")
 SESSION_TTL_SECONDS = 180
 RATE_LIMIT_MAX_REQUESTS = 20
 RATE_LIMIT_WINDOW_SECONDS = 60
 USN_PATTERN = re.compile(r"^[1-4][A-Z]{2}\d{2}[A-Z]{2,3}\d{3}$")
+
+DEFAULT_HEADERS = {
+    "User-Agent": (
+        "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
+        "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+    ),
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+}
 
 app = FastAPI(title="VTU Unlocked Stateless Proxy", version="1.0.0")
 
@@ -38,7 +49,7 @@ app.add_middleware(
     allow_headers=["Content-Type"],
 )
 
-# Ephemeral in-memory session map: session_id -> {created_at, cookies, token}
+# Ephemeral in-memory session map: session_id -> {created_at, cookies, token, post_url}
 _EPHEMERAL_SESSIONS: dict[str, dict[str, Any]] = {}
 _RATE_BUCKETS: dict[str, deque[float]] = defaultdict(deque)
 
@@ -102,12 +113,22 @@ def parse_vtu_result_html(html: str, expected_usn: str) -> dict[str, Any]:
 
         cie = nums[0] if len(nums) >= 2 else None
         see = nums[1] if len(nums) >= 2 else None
-        total = nums[2] if len(nums) >= 3 else (cie + see if cie is not None and see is not None else nums[0])
+        total = (
+            nums[2]
+            if len(nums) >= 3
+            else (cie + see if cie is not None and see is not None else nums[0])
+        )
         status_raw = next(
             (c.upper() for c in cells if c.upper() in {"P", "F", "A", "AB", "W"}),
             "P" if total >= 40 else "F",
         )
-        status_map = {"P": "PASS", "F": "FAIL", "A": "ABSENT", "AB": "ABSENT", "W": "WITHHELD"}
+        status_map = {
+            "P": "PASS",
+            "F": "FAIL",
+            "A": "ABSENT",
+            "AB": "ABSENT",
+            "W": "WITHHELD",
+        }
 
         courses.append(
             {
@@ -133,6 +154,33 @@ def parse_vtu_result_html(html: str, expected_usn: str) -> dict[str, Any]:
     }
 
 
+async def _discover_result_page(client: httpx.AsyncClient) -> tuple[str, httpx.Response]:
+    """Fetch configured VTU_RESULT_URL or auto-discover active result link from portal root."""
+    if VTU_RESULT_URL:
+        resp = await client.get(VTU_RESULT_URL)
+        resp.raise_for_status()
+        return str(resp.url), resp
+
+    root_resp = await client.get(f"{VTU_BASE_URL}/")
+    root_resp.raise_for_status()
+    soup = BeautifulSoup(root_resp.text, "html.parser")
+
+    # If the root itself already has the USN form + CAPTCHA, use it directly
+    if soup.find("input", {"name": "lns"}) or soup.find("input", {"name": "Token"}):
+        return str(root_resp.url), root_resp
+
+    # Otherwise look for the first semester result link (e.g., index.php)
+    for link in soup.find_all("a", href=True):
+        href = str(link["href"])
+        if "index.php" in href or "cbcs" in href.lower() or "nep" in href.lower():
+            target = urljoin(str(root_resp.url), href)
+            page_resp = await client.get(target)
+            if page_resp.status_code == 200:
+                return str(page_resp.url), page_resp
+
+    return str(root_resp.url), root_resp
+
+
 @app.get("/api/vtu/health")
 async def health() -> dict[str, str]:
     return {"status": "ok", "persistence": "none"}
@@ -143,33 +191,87 @@ async def get_captcha(request: Request) -> dict[str, str]:
     _prune_expired_sessions()
     _enforce_rate_limit(request.client.host if request.client else "unknown")
 
-    try:
-        async with httpx.AsyncClient(timeout=10.0, follow_redirects=True) as client:
-            page_resp = await client.get(f"{VTU_BASE_URL}/_Rc/index.php")
-            page_resp.raise_for_status()
-            soup = BeautifulSoup(page_resp.text, "html.parser")
-            token_input = soup.find("input", {"name": "Token"})
-            token = str(token_input.get("value", "")) if token_input else ""
+    last_exc: Exception | None = None
+    # Try strict TLS first, then relaxed TLS if VTU's intermediate cert chain fails
+    for verify_tls in (True, False):
+        try:
+            async with httpx.AsyncClient(
+                timeout=12.0,
+                follow_redirects=True,
+                headers=DEFAULT_HEADERS,
+                verify=verify_tls,
+            ) as client:
+                page_url, page_resp = await _discover_result_page(client)
+                soup = BeautifulSoup(page_resp.text, "html.parser")
 
-            img_resp = await client.get(f"{VTU_BASE_URL}/captcha/vtu_captcha.php")
-            img_resp.raise_for_status()
-            b64 = base64.b64encode(img_resp.content).decode("ascii")
+                token_input = soup.find("input", {"name": "Token"})
+                token = str(token_input.get("value", "")) if token_input else ""
 
-            session_id = uuid.uuid4().hex
-            _EPHEMERAL_SESSIONS[session_id] = {
-                "created_at": time.time(),
-                "cookies": dict(client.cookies),
-                "token": token,
-            }
-            return {
-                "sessionId": session_id,
-                "captchaImageBase64": f"data:image/png;base64,{b64}",
-            }
-    except httpx.HTTPError as exc:
-        raise HTTPException(
-            status_code=503,
-            detail=f"VTU portal unreachable: {exc.__class__.__name__}",
-        ) from exc
+                form = soup.find("form")
+                action = str(form.get("action", "resultpage.php")) if form else "resultpage.php"
+                post_url = urljoin(page_url, action)
+
+                captcha_img_tag = soup.find(
+                    "img", src=re.compile(r"captcha", re.IGNORECASE)
+                )
+                if not captcha_img_tag or not captcha_img_tag.get("src"):
+                    # Fallback: check any <img> inside the form
+                    captcha_img_tag = form.find("img") if form else None
+
+                captcha_src = (
+                    str(captcha_img_tag["src"])
+                    if captcha_img_tag and captcha_img_tag.get("src")
+                    else "captcha/vtu_captcha.php"
+                )
+                captcha_url = urljoin(page_url, captcha_src)
+
+                img_resp = await client.get(
+                    captcha_url,
+                    headers={"Referer": page_url, "Accept": "image/*,*/*;q=0.8"},
+                )
+                img_resp.raise_for_status()
+
+                mime = img_resp.headers.get("content-type", "").split(";")[0].strip().lower()
+                if not mime.startswith("image/") or len(img_resp.content) < 100:
+                    raise HTTPException(
+                        status_code=502,
+                        detail=(
+                            f"VTU CAPTCHA endpoint ({captcha_url}) did not return an image "
+                            f"(got {mime or 'unknown'}, {len(img_resp.content)} bytes). "
+                            "Portal may be between exam sessions — use PDF/HTML upload."
+                        ),
+                    )
+
+                b64 = base64.b64encode(img_resp.content).decode("ascii")
+
+                session_id = uuid.uuid4().hex
+                _EPHEMERAL_SESSIONS[session_id] = {
+                    "created_at": time.time(),
+                    "cookies": dict(client.cookies),
+                    "token": token,
+                    "post_url": post_url,
+                    "verify_tls": verify_tls,
+                }
+                return {
+                    "sessionId": session_id,
+                    "captchaImageBase64": f"data:{mime};base64,{b64}",
+                }
+        except httpx.ConnectError as exc:
+            last_exc = exc
+            continue
+        except httpx.HTTPError as exc:
+            raise HTTPException(
+                status_code=503,
+                detail=f"VTU portal error ({exc.__class__.__name__}): {exc}",
+            ) from exc
+
+    raise HTTPException(
+        status_code=503,
+        detail=(
+            f"VTU portal unreachable ({last_exc.__class__.__name__}: {last_exc}). "
+            "results.vtu.ac.in may be offline or blocked on this network — use PDF/HTML upload."
+        ),
+    )
 
 
 @app.post("/api/vtu/results")
@@ -190,12 +292,14 @@ async def fetch_results(payload: ResultsRequest, request: Request) -> dict[str, 
 
     try:
         async with httpx.AsyncClient(
-            timeout=12.0,
+            timeout=15.0,
             cookies=session["cookies"],
+            headers=DEFAULT_HEADERS,
             follow_redirects=True,
+            verify=session.get("verify_tls", True),
         ) as client:
             resp = await client.post(
-                f"{VTU_BASE_URL}/_Rc/resultpage.php",
+                session.get("post_url", f"{VTU_BASE_URL}/_Rc/resultpage.php"),
                 data={
                     "Token": session["token"],
                     "lns": usn,
@@ -207,5 +311,5 @@ async def fetch_results(payload: ResultsRequest, request: Request) -> dict[str, 
     except httpx.HTTPError as exc:
         raise HTTPException(
             status_code=503,
-            detail=f"VTU portal request failed: {exc.__class__.__name__}",
+            detail=f"VTU portal request failed ({exc.__class__.__name__}): {exc}",
         ) from exc

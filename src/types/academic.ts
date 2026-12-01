@@ -35,6 +35,7 @@ export interface SimulationState {
 export interface StudentAcademicProfile {
   usn?: string;
   schemeId: string;
+  department?: 'CSE' | 'AIML' | 'ECE' | 'EEE' | 'ME' | 'CV';
   isLateralEntry?: boolean;
   semesters: SemesterRecord[];
   updatedAt: string;

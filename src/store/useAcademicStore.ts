@@ -1,4 +1,8 @@
 import { create } from 'zustand'
+import {
+  getSubjectsForDepartmentSemester,
+  type VtuDepartment,
+} from '@/data/branchSubjects'
 import { getSchemeOrDefault } from '@/data/schemes'
 import type {
   CameraViewMode,
@@ -27,6 +31,7 @@ function createEmptyProfile(): StudentAcademicProfile {
   return {
     usn: '',
     schemeId: '2022',
+    department: 'CSE',
     isLateralEntry: false,
     semesters: [],
     updatedAt: new Date().toISOString(),
@@ -46,6 +51,11 @@ interface AcademicStore {
 
   hydrate: () => Promise<void>
   setSchemeId: (schemeId: string) => void
+  setDepartment: (department: VtuDepartment) => void
+  loadDepartmentSemesterSubjects: (
+    department: VtuDepartment,
+    semesterNumber: number
+  ) => void
   setLateralEntry: (isLateral: boolean) => void
   setUsn: (usn: string) => void
   importParsedRows: (
@@ -117,6 +127,61 @@ export const useAcademicStore = create<AcademicStore>((set, get) => ({
     const next = { ...get().profile, schemeId }
     persist(next)
     set({ profile: next })
+  },
+
+  setDepartment: (department) => {
+    const next = { ...get().profile, department }
+    persist(next)
+    set({ profile: next })
+  },
+
+  loadDepartmentSemesterSubjects: (department, semesterNumber) => {
+    const templateSubjects = getSubjectsForDepartmentSemester(
+      department,
+      semesterNumber
+    )
+    if (templateSubjects.length === 0) return
+
+    const next = structuredClone(get().profile)
+    next.department = department
+
+    let sem = next.semesters.find((s) => s.semesterNumber === semesterNumber)
+    if (!sem) {
+      sem = {
+        semesterNumber,
+        label: `Sem ${semesterNumber}`,
+        courses: [],
+      }
+      next.semesters.push(sem)
+      next.semesters.sort((a, b) => a.semesterNumber - b.semesterNumber)
+    }
+
+    for (const def of templateSubjects) {
+      const exists = sem.courses.some(
+        (c) => c.subjectCode.toUpperCase() === def.code.toUpperCase()
+      )
+      if (!exists) {
+        sem.courses.push({
+          id: `dept-${department}-${semesterNumber}-${def.code}`,
+          subjectCode: def.code,
+          subjectTitle: def.title,
+          credits: def.credits,
+          maxCie: def.maxCie,
+          maxSee: def.maxSee,
+          cieMarks: 0,
+          seeMarks: 0,
+          totalMarks: 0,
+          isAudit: def.category === 'AUDIT',
+        })
+      }
+    }
+
+    persist(next)
+    set({
+      profile: next,
+      activeSemesterNumber: semesterNumber,
+      selectedCourseId: sem.courses[0]?.id ?? null,
+    })
   },
 
   setLateralEntry: (isLateralEntry) => {

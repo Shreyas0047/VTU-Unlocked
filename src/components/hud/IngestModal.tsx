@@ -1,5 +1,10 @@
 import { useState } from 'react'
-import { FileUp, Globe, Plus, Trash2, X } from 'lucide-react'
+import { FileUp, Globe, Plus, Sparkles, Trash2, X } from 'lucide-react'
+import {
+  DEPARTMENTS,
+  getSubjectsForDepartmentSemester,
+  type VtuDepartment,
+} from '@/data/branchSubjects'
 import { getSchemeOrDefault } from '@/data/schemes'
 import { parseResultHtml } from '@/parsers/parseResultHtml'
 import { parseResultPdf } from '@/parsers/parseResultPdf'
@@ -13,6 +18,8 @@ export function IngestModal() {
     profile,
     isIngestOpen,
     setIngestOpen,
+    setDepartment,
+    loadDepartmentSemesterSubjects,
     importParsedRows,
     upsertCourse,
     deleteCourse,
@@ -71,15 +78,25 @@ export function IngestModal() {
     setUsnStatus('Requesting CAPTCHA from stateless proxy...')
     try {
       const resp = await fetch('/api/vtu/captcha')
-      if (!resp.ok) throw new Error(`HTTP ${resp.status}`)
+      const contentType = resp.headers.get('content-type') ?? ''
+      if (!contentType.includes('application/json')) {
+        throw new Error('PROXY_NOT_RUNNING')
+      }
       const data = await resp.json()
+      if (!resp.ok) {
+        throw new Error(data.detail || `HTTP ${resp.status}`)
+      }
       setCaptchaSessionId(data.sessionId)
       setCaptchaImg(data.captchaImageBase64)
       setUsnStatus(null)
-    } catch {
-      setUsnStatus(
-        'Stateless proxy unreachable (run backend/main.py or use PDF/HTML upload).'
-      )
+    } catch (err) {
+      if (err instanceof Error && err.message !== 'PROXY_NOT_RUNNING') {
+        setUsnStatus(err.message)
+      } else {
+        setUsnStatus(
+          'Stateless proxy is not running on port 8000. Start it with: cd backend && uvicorn main:app --port 8000'
+        )
+      }
     }
   }
 
@@ -124,6 +141,8 @@ export function IngestModal() {
     }
   }
 
+  const activeDept: VtuDepartment = profile.department ?? 'CSE'
+  const catalogSubjects = getSubjectsForDepartmentSemester(activeDept, semNum)
   const activeSemObj = profile.semesters.find((s) => s.semesterNumber === semNum)
 
   return (
@@ -286,6 +305,37 @@ export function IngestModal() {
 
           {tab === 'MANUAL' && (
             <div className="space-y-4">
+              {/* Department + Auto-Populate Bar */}
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-[#0d0d0d] p-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <label className="font-mono text-xs text-white/70">
+                    Department:
+                  </label>
+                  <select
+                    aria-label="Department"
+                    value={activeDept}
+                    onChange={(e) => setDepartment(e.target.value as VtuDepartment)}
+                    className="rounded-lg border border-white/15 bg-[#141417] px-2.5 py-1.5 font-mono text-xs font-semibold text-white"
+                  >
+                    {DEPARTMENTS.map((d) => (
+                      <option key={d.id} value={d.id}>
+                        {d.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => loadDepartmentSemesterSubjects(activeDept, semNum)}
+                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-[#f6d400] px-3 py-1.5 text-xs font-bold text-[#0d0d0d] transition hover:brightness-105"
+                >
+                  <Sparkles className="h-3.5 w-3.5" />
+                  Auto-Load {activeDept} Sem {semNum} Subjects
+                </button>
+              </div>
+
+              {/* Semester Picker */}
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-mono text-xs text-white/65">Semester:</span>
                 {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => (
@@ -304,7 +354,36 @@ export function IngestModal() {
                 ))}
               </div>
 
-              {/* Add Course Form (Mobile stacked, Desktop row) */}
+              {/* Quick Subject Autocomplete Picker or Custom Add */}
+              {catalogSubjects.length > 0 && (
+                <div className="flex flex-wrap items-center gap-2">
+                  <select
+                    aria-label="Pick Subject from Department Catalog"
+                    defaultValue=""
+                    onChange={(e) => {
+                      const found = catalogSubjects.find(
+                        (s) => s.code === e.target.value
+                      )
+                      if (!found) return
+                      setCode(found.code)
+                      setTitle(found.title)
+                      setCredits(found.credits)
+                    }}
+                    className="w-full rounded-xl border border-white/15 bg-[#0d0d0d] px-3 py-2 font-mono text-xs text-white"
+                  >
+                    <option value="">
+                      + Pick a {activeDept} Sem {semNum} subject (auto-fills credits)...
+                    </option>
+                    {catalogSubjects.map((s) => (
+                      <option key={s.code} value={s.code}>
+                        {s.code} — {s.title} ({s.credits} Cr)
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
+              {/* Add Course Form */}
               <div className="grid grid-cols-2 gap-2 rounded-xl border border-white/10 bg-[#0d0d0d] p-3 sm:grid-cols-6">
                 <input
                   placeholder="Code (BCS501)"
@@ -370,22 +449,63 @@ export function IngestModal() {
                 </button>
               </div>
 
-              {/* Existing Courses in Selected Semester */}
+              {/* Inline Editable Subject Cards for Selected Semester */}
               <div className="space-y-2">
                 {(activeSemObj?.courses ?? []).map((c) => (
                   <div
                     key={c.id}
-                    className="flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-[#0d0d0d] px-3 py-2.5 text-xs"
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-[#0d0d0d] px-3 py-2.5 text-xs"
                   >
-                    <div>
+                    <div className="min-w-0 flex-1">
                       <span className="font-mono font-bold text-[#f6d400]">
                         {c.subjectCode}
                       </span>{' '}
                       <span className="text-white/80">{c.subjectTitle}</span>
+                      <span className="ml-2 font-mono text-[11px] text-white/50">
+                        ({c.credits} Cr)
+                      </span>
                     </div>
-                    <div className="flex items-center gap-3 font-mono tabular-nums">
-                      <span>
-                        {c.totalMarks}/100 · {c.credits}Cr
+                    <div className="flex items-center gap-2 font-mono tabular-nums">
+                      <label className="text-[10px] text-white/50">CIE</label>
+                      <input
+                        type="number"
+                        min={0}
+                        max={c.maxCie ?? 100}
+                        value={c.cieMarks ?? 0}
+                        onChange={(e) => {
+                          const nextCie = Number(e.target.value)
+                          const nextSee = c.seeMarks ?? 0
+                          upsertCourse(semNum, {
+                            ...c,
+                            cieMarks: nextCie,
+                            totalMarks: Math.min(100, nextCie + nextSee),
+                          })
+                        }}
+                        className="w-14 rounded border border-white/15 bg-[#141417] px-1.5 py-1 text-xs text-white"
+                      />
+                      {(c.maxSee ?? 50) > 0 && (
+                        <>
+                          <label className="text-[10px] text-white/50">SEE</label>
+                          <input
+                            type="number"
+                            min={0}
+                            max={c.maxSee ?? 50}
+                            value={c.seeMarks ?? 0}
+                            onChange={(e) => {
+                              const nextSee = Number(e.target.value)
+                              const nextCie = c.cieMarks ?? 0
+                              upsertCourse(semNum, {
+                                ...c,
+                                seeMarks: nextSee,
+                                totalMarks: Math.min(100, nextCie + nextSee),
+                              })
+                            }}
+                            className="w-14 rounded border border-white/15 bg-[#141417] px-1.5 py-1 text-xs text-white"
+                          />
+                        </>
+                      )}
+                      <span className="w-12 text-right font-bold text-[#f6d400]">
+                        ={c.totalMarks}
                       </span>
                       <button
                         type="button"
@@ -436,6 +556,12 @@ export function IngestModal() {
                   <img
                     src={captchaImg}
                     alt="VTU CAPTCHA"
+                    onError={() => {
+                      setCaptchaImg(null)
+                      setUsnStatus(
+                        'CAPTCHA image failed to decode. Click Load CAPTCHA again or use PDF/HTML upload.'
+                      )
+                    }}
                     className="h-12 rounded bg-white p-1"
                   />
                   <input
