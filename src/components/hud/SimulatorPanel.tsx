@@ -232,7 +232,7 @@ export function SimulatorPanel() {
                     }
                   >
                     {st.flippedToUnlocked
-                      ? '★ UNLOCKED'
+                      ? 'UNLOCKED'
                       : st.simulatedEligible
                       ? 'ELIGIBLE'
                       : st.cgpaGap > 0

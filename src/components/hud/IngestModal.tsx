@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { FileUp, Plus, Sparkles, Trash2, X } from 'lucide-react'
+import { FileUp, ListPlus, Plus, Trash2, X } from 'lucide-react'
 import {
   DEPARTMENTS,
   getSubjectsForDepartmentSemester,
@@ -285,8 +285,8 @@ export function IngestModal() {
                     }
                     className="inline-flex min-h-[34px] w-full items-center justify-center gap-1.5 rounded-lg bg-[#f6d400] px-3 py-1.5 text-xs font-bold text-[#0d0d0d] transition hover:brightness-105"
                   >
-                    <Sparkles className="h-3.5 w-3.5" />
-                    Load S{semNum}
+                    <ListPlus className="h-3.5 w-3.5" />
+                    Load S{semNum} Subjects
                   </button>
                 </div>
               </div>

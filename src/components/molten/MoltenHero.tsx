@@ -1,4 +1,4 @@
-import { ArrowDown, FileUp, Grid3X3, Sparkles } from 'lucide-react'
+import { ArrowDown, FileUp, Grid3X3 } from 'lucide-react'
 import { useAcademicStore } from '@/store/useAcademicStore'
 
 interface MoltenHeroProps {
@@ -22,9 +22,8 @@ export function MoltenHero({
   return (
     <section className="relative flex min-h-[74svh] flex-col justify-between overflow-hidden bg-[#f6d400] px-4 pb-10 pt-20 text-[#0d0d0d] sm:min-h-[78svh] sm:px-8 sm:pt-24">
       <div className="relative z-10 mx-auto w-full max-w-6xl">
-        <div className="inline-flex items-center gap-2 rounded-full border border-[#0d0d0d]/20 bg-[#0d0d0d]/5 px-3 py-1 font-mono text-[11px] font-semibold uppercase tracking-wider text-[#0d0d0d]/80">
-          <Sparkles className="h-3.5 w-3.5" />
-          100% Local · VTU 2018 / 2021 / 2022
+        <div className="inline-flex items-center rounded-full border border-[#0d0d0d]/25 bg-[#0d0d0d]/5 px-3 py-1 font-mono text-[11px] font-semibold uppercase tracking-wider text-[#0d0d0d]/80">
+          VTU 2018 – 2025 Schemes · Local-First
         </div>
 
         <h1 className="mt-4 flex flex-wrap items-baseline gap-x-3 leading-[0.88] tracking-[-0.055em]">
@@ -37,8 +36,8 @@ export function MoltenHero({
         </h1>
 
         <p className="mt-4 max-w-xl text-base font-medium leading-snug text-[#0d0d0d]/85 sm:text-xl">
-          See if you&apos;re cooked, or 2 marks from A+. Interactive 3D SGPA landscape,
-          revaluation ROI optimizer, and placement cutoff explorer.
+          Calculate SGPA &amp; CGPA across VTU schemes, simulate CIE/SEE &amp; revaluation
+          scenarios in 3D, and verify placement eligibility.
         </p>
 
         <div className="mt-6 flex flex-wrap items-center gap-3">

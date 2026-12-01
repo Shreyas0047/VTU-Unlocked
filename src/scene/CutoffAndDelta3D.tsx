@@ -90,7 +90,7 @@ export function CutoffAndDelta3D() {
                 }`}
               >
                 {status.rule.minCgpa.toFixed(1)} · {status.rule.label}{' '}
-                {status.flippedToUnlocked ? '★ UNLOCKED' : unlocked ? '✓' : '✕'}
+                {status.flippedToUnlocked ? '· UNLOCKED' : unlocked ? '· ELIGIBLE' : '· LOCKED'}
               </div>
             </Html>
           </group>

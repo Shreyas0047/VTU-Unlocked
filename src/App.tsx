@@ -220,17 +220,12 @@ export function App() {
       </main>
 
       {/* Footer */}
-      <footer className="relative overflow-hidden bg-[#0d0d0d] px-4 py-14 text-[#f6d400] sm:px-8 sm:py-20">
-        <div className="relative z-10 mx-auto max-w-6xl">
-          <div className="font-extrabold leading-[0.88] tracking-[-0.04em] text-[clamp(40px,9vw,120px)]">
-            Stay unlocked.
+      <footer className="bg-[#0d0d0d] px-4 py-10 text-white sm:px-8">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 border-t border-white/15 pt-6 text-xs text-white/75">
+          <div className="inline-flex items-center gap-2 font-mono">
+            <ShieldCheck className="h-4 w-4 text-emerald-400" />
+            Stored locally in IndexedDB · {scheme.label}
           </div>
-
-          <div className="mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-white/15 pt-6 text-xs text-white/75">
-            <div className="inline-flex items-center gap-2 font-mono">
-              <ShieldCheck className="h-4 w-4 text-emerald-400" />
-              100% Local IndexedDB · Zero USN/Marks Tracking · {scheme.label}
-            </div>
 
             <div className="flex flex-wrap gap-2">
               <button
@@ -258,7 +253,6 @@ export function App() {
                 Reset Local Data
               </button>
             </div>
-          </div>
         </div>
       </footer>
 
