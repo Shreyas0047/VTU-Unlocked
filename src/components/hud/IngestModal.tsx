@@ -7,6 +7,7 @@ import {
   type VtuDepartment,
 } from '@/data/branchSubjects'
 import { getSchemeOrDefault } from '@/data/schemes'
+import { calculateSemesterSgpa } from '@/engine/gpaCalculator'
 import { parseResultHtml } from '@/parsers/parseResultHtml'
 import { useAcademicStore } from '@/store/useAcademicStore'
 import type { ParsedImportRow } from '@/types/academic'
@@ -84,6 +85,11 @@ export function IngestModal() {
     cycle,
   })
   const activeSemObj = profile.semesters.find((s) => s.semesterNumber === semNum)
+  const liveSemPreview = calculateSemesterSgpa(
+    activeSemObj?.courses ?? [],
+    scheme,
+    semNum
+  )
 
   return (
     <div
@@ -608,11 +614,26 @@ export function IngestModal() {
                 })}
               </div>
 
-              {/* Submit Button for Manual Marks */}
+              {/* Live SGPA Preview & Submit Button for Manual Marks */}
               <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-3">
-                <span className="font-mono text-[11px] text-white/60">
-                  {(activeSemObj?.courses ?? []).length} subjects in Sem {semNum}
-                </span>
+                <div className="flex flex-wrap items-center gap-2 font-mono text-[11px]">
+                  <span className="text-white/60">
+                    {(activeSemObj?.courses ?? []).length} subjects
+                  </span>
+                  {liveSemPreview.registeredCredits > 0 && (
+                    <span className="inline-flex items-center gap-1.5 rounded-lg border border-[#f6d400]/35 bg-[#f6d400]/10 px-2.5 py-1 font-bold tabular-nums text-[#f6d400]">
+                      Sem {semNum} SGPA: {liveSemPreview.displaySgpa.toFixed(2)}
+                      <span className="text-white/65 font-normal">
+                        ({liveSemPreview.earnedCredits}/{liveSemPreview.registeredCredits} Cr)
+                      </span>
+                      {liveSemPreview.activeBacklogs > 0 && (
+                        <span className="text-rose-400">
+                          · {liveSemPreview.activeBacklogs} backlog
+                        </span>
+                      )}
+                    </span>
+                  )}
+                </div>
                 <button
                   type="button"
                   onClick={() => {
