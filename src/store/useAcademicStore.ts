@@ -5,6 +5,7 @@ import {
   type VtuDepartment,
 } from '@/data/branchSubjects'
 import { getSchemeOrDefault } from '@/data/schemes'
+import { applySimulation } from '@/engine/scenarioDiff'
 import type {
   CameraViewMode,
   CourseAttempt,
@@ -84,6 +85,7 @@ interface AcademicStore {
   setActivePlacementPresetId: (presetId: string) => void
   addCustomCutoff: (label: string, minCgpa: number) => void
   removeCustomCutoff: (id: string) => void
+  commitSimulationToProfile: () => void
   resetSimulation: () => void
 }
 
@@ -398,6 +400,23 @@ export const useAcademicStore = create<AcademicStore>((set, get) => ({
         ),
       },
     })),
+
+  commitSimulationToProfile: () => {
+    const { profile, simulation } = get()
+    const scheme = getSchemeOrDefault(profile.schemeId)
+    const nextProfile = applySimulation(profile, simulation, scheme)
+    persist(nextProfile)
+    set({
+      profile: nextProfile,
+      simulation: {
+        ...simulation,
+        seeAdjustments: {},
+        cieAdjustments: {},
+        revaluationOverrides: {},
+        simulatedClearedCourseIds: [],
+      },
+    })
+  },
 
   resetSimulation: () => set({ simulation: DEFAULT_SIMULATION }),
 }))

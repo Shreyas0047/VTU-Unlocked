@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Flame, Plus, RotateCcw, Target, Trash2, Trophy } from 'lucide-react'
+import { Check, Flame, Plus, RotateCcw, Target, Trash2, Trophy } from 'lucide-react'
 import { getSchemeOrDefault } from '@/data/schemes'
 import { calculateCumulativeCgpa } from '@/engine/gpaCalculator'
 import { computeScenarioDiff, rankRevaluationRoi } from '@/engine/scenarioDiff'
@@ -20,8 +20,15 @@ export function SimulatorPanel() {
     setCameraMode,
     addCustomCutoff,
     removeCustomCutoff,
+    commitSimulationToProfile,
     resetSimulation,
   } = useAcademicStore()
+
+  const hasPendingMarkSim =
+    Object.keys(simulation.seeAdjustments).length > 0 ||
+    Object.keys(simulation.cieAdjustments).length > 0 ||
+    Object.keys(simulation.revaluationOverrides).length > 0 ||
+    simulation.simulatedClearedCourseIds.length > 0
 
   const [cutoffLabel, setCutoffLabel] = useState('')
   const [cutoffCgpa, setCutoffCgpa] = useState('7.0')
@@ -83,14 +90,27 @@ export function SimulatorPanel() {
           ))}
         </div>
 
-        <button
-          type="button"
-          onClick={resetSimulation}
-          className="inline-flex items-center gap-1 rounded-lg border border-white/15 px-2.5 py-1 font-mono text-[11px] text-white/75 hover:text-white"
-        >
-          <RotateCcw className="h-3 w-3" />
-          Reset
-        </button>
+        <div className="flex items-center gap-1.5">
+          {hasPendingMarkSim && (
+            <button
+              type="button"
+              onClick={commitSimulationToProfile}
+              title="Commit simulated marks to saved profile"
+              className="inline-flex items-center gap-1 rounded-lg bg-emerald-500 px-2.5 py-1 font-mono text-[11px] font-bold text-[#0d0d0d] transition hover:brightness-105"
+            >
+              <Check className="h-3 w-3" />
+              Save Sim
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={resetSimulation}
+            className="inline-flex items-center gap-1 rounded-lg border border-white/15 px-2.5 py-1 font-mono text-[11px] text-white/75 hover:text-white"
+          >
+            <RotateCcw className="h-3 w-3" />
+            Reset
+          </button>
+        </div>
       </div>
 
       {/* Selected Subject Inspector */}
