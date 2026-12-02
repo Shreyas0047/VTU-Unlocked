@@ -92,6 +92,33 @@ export function convertCgpaToPercentage(
   return Math.round(pct * 100) / 100
 }
 
+export interface VtuDivisionInfo {
+  shortLabel: string
+  fullLabel: string
+}
+
+export function classifyVtuDivision(
+  percentage: number,
+  activeBacklogs: number
+): VtuDivisionInfo {
+  if (activeBacklogs > 0) {
+    return { shortLabel: 'PENDING', fullLabel: 'Backlogs Pending' }
+  }
+  if (percentage >= 70) {
+    return { shortLabel: 'FCD', fullLabel: 'First Class with Distinction' }
+  }
+  if (percentage >= 60) {
+    return { shortLabel: 'FC', fullLabel: 'First Class' }
+  }
+  if (percentage >= 50) {
+    return { shortLabel: 'SC', fullLabel: 'Second Class' }
+  }
+  if (percentage >= 40) {
+    return { shortLabel: 'PASS', fullLabel: 'Pass Class' }
+  }
+  return { shortLabel: 'FAIL', fullLabel: 'Below Pass Threshold' }
+}
+
 export function calculateCumulativeCgpa(
   semesters: SemesterRecord[],
   scheme: VtuSchemeConfig,

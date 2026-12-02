@@ -5,6 +5,7 @@ import { resolveGrade } from '../grading'
 import {
   calculateCumulativeCgpa,
   calculateSemesterSgpa,
+  classifyVtuDivision,
   convertCgpaToPercentage,
 } from '../gpaCalculator'
 import { solveRequiredSgpa } from '../targetSolver'
@@ -114,6 +115,10 @@ describe('SGPA, CGPA, and Percentage', () => {
   it('uses scheme-specific percentage formulas (2022 vs 2018)', () => {
     expect(convertCgpaToPercentage(8.2, scheme2022)).toBe(82)
     expect(convertCgpaToPercentage(8.2, scheme2018)).toBe(74.5)
+    expect(classifyVtuDivision(72, 0).shortLabel).toBe('FCD')
+    expect(classifyVtuDivision(64, 0).shortLabel).toBe('FC')
+    expect(classifyVtuDivision(55, 0).shortLabel).toBe('SC')
+    expect(classifyVtuDivision(78, 1).shortLabel).toBe('PENDING')
   })
 })
 

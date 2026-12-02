@@ -1,4 +1,5 @@
 import { ArrowDown, FileUp, Grid3X3 } from 'lucide-react'
+import { classifyVtuDivision } from '@/engine/gpaCalculator'
 import { useAcademicStore } from '@/store/useAcademicStore'
 
 interface MoltenHeroProps {
@@ -18,6 +19,7 @@ export function MoltenHero({
   const hasData = profile.semesters.length > 0
   const isSingleSem = profile.semesters.length === 1
   const singleSemNum = profile.semesters[0]?.semesterNumber ?? 1
+  const division = classifyVtuDivision(percentage, activeBacklogs)
 
   return (
     <section className="relative flex min-h-[74svh] flex-col justify-between overflow-hidden bg-[#f6d400] px-4 pb-10 pt-20 text-[#0d0d0d] sm:min-h-[78svh] sm:px-8 sm:pt-24">
@@ -84,8 +86,22 @@ export function MoltenHero({
           <div className="font-mono text-[10px] uppercase tracking-wider text-white/55">
             VTU Percentage
           </div>
-          <div className="mt-0.5 font-mono text-xl font-extrabold tabular-nums text-emerald-400 sm:text-2xl">
-            {hasData ? `${percentage.toFixed(1)}%` : '--'}
+          <div className="mt-0.5 flex flex-wrap items-baseline gap-2 font-mono text-xl font-extrabold tabular-nums text-emerald-400 sm:text-2xl">
+            <span>{hasData ? `${percentage.toFixed(1)}%` : '--'}</span>
+            {hasData && (
+              <span
+                title={division.fullLabel}
+                className={`rounded-md px-1.5 py-0.5 text-[10px] font-bold ${
+                  division.shortLabel === 'FCD'
+                    ? 'bg-[#f6d400] text-[#0d0d0d]'
+                    : division.shortLabel === 'PENDING'
+                    ? 'bg-rose-500/20 text-rose-300'
+                    : 'bg-white/10 text-white/85'
+                }`}
+              >
+                {division.shortLabel}
+              </span>
+            )}
           </div>
         </div>
         <div>

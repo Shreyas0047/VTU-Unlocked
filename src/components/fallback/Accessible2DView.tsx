@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { Download, Printer } from 'lucide-react'
 import { getSchemeOrDefault } from '@/data/schemes'
 import { resolveGrade } from '@/engine/grading'
-import { calculateCumulativeCgpa } from '@/engine/gpaCalculator'
+import { calculateCumulativeCgpa, classifyVtuDivision } from '@/engine/gpaCalculator'
 import { applySimulation, computeScenarioDiff } from '@/engine/scenarioDiff'
 import { useAcademicStore } from '@/store/useAcademicStore'
 import { SimulatorPanel } from '../hud/SimulatorPanel'
@@ -38,6 +38,7 @@ export function Accessible2DView() {
   const activeSem =
     simProfile.semesters.find((s) => s.semesterNumber === activeSemesterNumber) ??
     simProfile.semesters[0]
+  const division = classifyVtuDivision(simCalc.percentage, simCalc.activeBacklogs)
 
   const exportJson = () => {
     const blob = new Blob([JSON.stringify(profile, null, 2)], {
@@ -61,10 +62,17 @@ export function Accessible2DView() {
           <div className="font-mono text-xs font-bold uppercase tracking-wider text-[#f6d400]">
             2D High-Contrast Accessible View
           </div>
-          <div className="mt-1 font-mono text-2xl font-extrabold tabular-nums">
-            CGPA {simCalc.displayCgpa.toFixed(2)} · {simCalc.percentage.toFixed(1)}%
+          <div className="mt-1 flex flex-wrap items-baseline gap-2 font-mono text-2xl font-extrabold tabular-nums">
+            <span>
+              CGPA {simCalc.displayCgpa.toFixed(2)} · {simCalc.percentage.toFixed(1)}%
+            </span>
+            {simCalc.totalRegisteredCredits > 0 && (
+              <span className="rounded-md bg-[#f6d400] px-2 py-0.5 text-xs font-bold text-[#0d0d0d]">
+                {division.fullLabel}
+              </span>
+            )}
             {diff.cgpaDelta !== 0 && (
-              <span className="ml-2 text-sm text-amber-300">
+              <span className="text-sm text-amber-300">
                 ({diff.cgpaDelta > 0 ? '+' : ''}
                 {diff.cgpaDelta.toFixed(2)})
               </span>
