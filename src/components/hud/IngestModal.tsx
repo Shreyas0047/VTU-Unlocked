@@ -23,6 +23,7 @@ export function IngestModal() {
     setDepartment,
     setActiveSemester,
     loadDepartmentSemesterSubjects,
+    fillPendingSemesterMarks,
     importParsedRows,
     upsertCourse,
     deleteCourse,
@@ -432,35 +433,53 @@ export function IngestModal() {
                 </button>
               </div>
 
-              {/* Entry Mode Toggle: CIE + SEE vs Total Only */}
+              {/* Entry Mode Toggle & Quick-Fill Pending */}
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-mono text-xs text-white/65">
-                  Marks Input Mode:
-                </span>
-                <div className="inline-flex rounded-lg border border-white/15 bg-[#0d0d0d] p-0.5 font-mono text-[11px]">
-                  <button
-                    type="button"
-                    onClick={() => setEntryMode('SPLIT')}
-                    className={`rounded-md px-2.5 py-1 font-bold transition ${
-                      entryMode === 'SPLIT'
-                        ? 'bg-[#f6d400] text-[#0d0d0d]'
-                        : 'text-white/70'
-                    }`}
-                  >
-                    CIE + SEE
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setEntryMode('TOTAL')}
-                    className={`rounded-md px-2.5 py-1 font-bold transition ${
-                      entryMode === 'TOTAL'
-                        ? 'bg-[#f6d400] text-[#0d0d0d]'
-                        : 'text-white/70'
-                    }`}
-                  >
-                    Total Only
-                  </button>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-mono text-xs text-white/65">
+                    Input Mode:
+                  </span>
+                  <div className="inline-flex rounded-lg border border-white/15 bg-[#0d0d0d] p-0.5 font-mono text-[11px]">
+                    <button
+                      type="button"
+                      onClick={() => setEntryMode('SPLIT')}
+                      className={`rounded-md px-2.5 py-1 font-bold transition ${
+                        entryMode === 'SPLIT'
+                          ? 'bg-[#f6d400] text-[#0d0d0d]'
+                          : 'text-white/70'
+                      }`}
+                    >
+                      CIE + SEE
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setEntryMode('TOTAL')}
+                      className={`rounded-md px-2.5 py-1 font-bold transition ${
+                        entryMode === 'TOTAL'
+                          ? 'bg-[#f6d400] text-[#0d0d0d]'
+                          : 'text-white/70'
+                      }`}
+                    >
+                      Total Only
+                    </button>
+                  </div>
                 </div>
+
+                {(activeSemObj?.courses ?? []).some((c) => c.status === 'PENDING') && (
+                  <div className="flex items-center gap-1.5 font-mono text-[11px]">
+                    <span className="text-white/55">Fill pending:</span>
+                    {[65, 75, 85].map((preset) => (
+                      <button
+                        key={preset}
+                        type="button"
+                        onClick={() => fillPendingSemesterMarks(semNum, preset)}
+                        className="rounded-md border border-white/15 bg-[#0d0d0d] px-2 py-1 font-bold text-[#f6d400] hover:border-[#f6d400]"
+                      >
+                        {preset}
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
 
               {/* Inline Editable Subject Cards for Selected Semester */}

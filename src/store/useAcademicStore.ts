@@ -59,6 +59,7 @@ interface AcademicStore {
     semesterNumber: number,
     cycle?: FirstYearCycle
   ) => void
+  fillPendingSemesterMarks: (semesterNumber: number, targetTotal: number) => void
   setLateralEntry: (isLateral: boolean) => void
   setUsn: (usn: string) => void
   importParsedRows: (
@@ -189,6 +190,38 @@ export const useAcademicStore = create<AcademicStore>((set, get) => ({
       activeSemesterNumber: semesterNumber,
       selectedCourseId: sem.courses[0]?.id ?? null,
     })
+  },
+
+  fillPendingSemesterMarks: (semesterNumber, targetTotal) => {
+    const current = get().profile
+    const scheme = getSchemeOrDefault(current.schemeId)
+    const next = structuredClone(current)
+    const sem = next.semesters.find((s) => s.semesterNumber === semesterNumber)
+    if (!sem) return
+
+    const clamped = Math.max(0, Math.min(100, Math.round(targetTotal)))
+    sem.courses = sem.courses.map((c) => {
+      if (c.status !== 'PENDING') return c
+      const def = scheme.subjects[c.subjectCode.toUpperCase()]
+      const maxCie = c.maxCie ?? def?.maxCie ?? scheme.defaultMaxCie
+      const maxSee = c.maxSee ?? def?.maxSee ?? scheme.defaultMaxSee
+      if (maxSee === 0) {
+        const cie = Math.min(maxCie, clamped)
+        return { ...c, cieMarks: cie, seeMarks: 0, totalMarks: cie, status: undefined }
+      }
+      const cie = Math.min(maxCie, Math.ceil(clamped * (maxCie / (maxCie + maxSee))))
+      const see = Math.min(maxSee, Math.max(0, clamped - cie))
+      return {
+        ...c,
+        cieMarks: cie,
+        seeMarks: see,
+        totalMarks: cie + see,
+        status: undefined,
+      }
+    })
+
+    persist(next)
+    set({ profile: next })
   },
 
   setLateralEntry: (isLateralEntry) => {
