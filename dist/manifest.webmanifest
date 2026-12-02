@@ -1,0 +1,17 @@
+{
+  "name": "VTU unlocked",
+  "short_name": "VTU unlocked",
+  "description": "Local-first VTU SGPA/CGPA calculator, 3D simulator, and placement readiness platform.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0d0d0d",
+  "theme_color": "#f6d400",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
