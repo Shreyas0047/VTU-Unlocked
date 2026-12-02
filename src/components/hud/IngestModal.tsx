@@ -166,8 +166,26 @@ export function IngestModal() {
                 </div>
               )}
 
-              {previewRows.length > 0 && (
+              {previewRows.length > 0 && (() => {
+                const reviewCount = previewRows.filter(
+                  (r) => r.warnings.length > 0
+                ).length
+                const matchedCount = previewRows.length - reviewCount
+                return (
                 <div className="space-y-3">
+                  {/* Import Summary Banner */}
+                  <div
+                    className={`rounded-xl border px-3 py-2 font-mono text-xs ${
+                      reviewCount > 0
+                        ? 'border-amber-400/40 bg-amber-400/10 text-amber-200'
+                        : 'border-emerald-500/35 bg-emerald-500/10 text-emerald-200'
+                    }`}
+                  >
+                    {reviewCount > 0
+                      ? `${matchedCount} matched automatically · ${reviewCount} highlighted in amber need credit/marks check`
+                      : `All ${matchedCount} subjects matched scheme credits cleanly`}
+                  </div>
+
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="font-mono text-xs text-white/80">
                       Detected {previewRows.length} subjects
@@ -245,7 +263,8 @@ export function IngestModal() {
                     ))}
                   </div>
                 </div>
-              )}
+                )
+              })()}
             </div>
           )}
 
